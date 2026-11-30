@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Single-nornsd red-team benchmark with a three-worker FIFO scheduler.
+"""Single-nornsd TSec red-team benchmark with a three-worker FIFO scheduler.
 
 The module contains both the reusable benchmark core and its executable policy. One
 long-lived nornsd binds one model and exposes three Runtime slots. Every unfinished

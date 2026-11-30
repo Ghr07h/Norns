@@ -19,3 +19,6 @@
 !container/redteam/
 !container/redteam/entrypoint.py
 !container/redteam/verify.py
+!container/redteam/benchmark_modes.py
+!container/redteam/entrypoint_for_tsec.py
+!container/redteam/benchmark_for_tsec.py

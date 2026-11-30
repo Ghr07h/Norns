@@ -1,12 +1,11 @@
 # Container Images
 
-本目录维护三个基于 Python slim 的独立镜像。所有构建都以项目根目录为 Context，直接读取 `release/linux-<arch>/` 中的预编译二进制，并使用公开的 `nornsd/configs/nornsd/nornsd.example.yaml`。构建过程不会读取本地 `bin/`。
+本目录维护两个基于 Python slim 的独立镜像；redteam 镜像同时支持服务和评测模式。所有构建都以项目根目录为 Context，直接读取 `release/linux-<arch>/` 中的预编译二进制，并使用公开的 `nornsd/configs/nornsd/nornsd.example.yaml`。构建过程不会读取本地 `bin/`。
 
 | 目录 | 默认镜像 | 用途 |
 | --- | --- | --- |
 | `nornsd/` | `nornsd-server:latest` | 通用 nornsd Server，仅包含基础运行环境 |
-| `redteam/` | `nornsd-redteam-server:latest` | 内置 redteam Domain、Skill 和安全工具的 nornsd Server |
-| `redteam_for_benchmark/` | `nornsd-redteam-benchmark:latest` | 内置 redteam nornsd 与 benchmark FIFO 调度器 |
+| `redteam/` | `nornsd-redteam-server:latest` | 内置 redteam 工具链；默认运行 nornsd，`IS_BENCHMARK=tsec` 时运行 TSec FIFO 评测 |
 
 每个镜像目录都提供专用 `Dockerfile.dockerignore` 限制构建 Context。真实 `nornsd.yaml`、Runtime 数据、日志和本地密钥不会作为镜像输入。
 
@@ -20,7 +19,7 @@
 
 镜像只使用 `release/linux-x64` 或 `release/linux-arm64`。发布默认不编译命令扩展；需要搜索扩展时执行 `./release.sh --all-platforms --with-ext websearch`，多个扩展重复传入 `--with-ext <名称>`。`norns`、`nornsd` 和 Release 中已有的 `norns-*` 扩展必须来自同一次构建。
 
-Benchmark 镜像必须包含 `tsec` 扩展，发布时执行 `./release.sh --all-platforms --with-ext tsec`；构建、打包和运行入口均会检查 `norns-tsec` 是否存在。扩展使用已有的 `BENCHMARK_BASE_URL`、`BENCHMARK_TOKEN`，无需额外配置。
+统一 redteam 镜像包含 `tsec` 扩展，发布时执行 `./release.sh --all-platforms --with-ext tsec`；构建和打包会检查 `norns-tsec` 是否存在；运行时仅 TSec 入口要求它可执行，默认服务模式不执行 TSec 检查。扩展使用已有的 `BENCHMARK_BASE_URL`、`BENCHMARK_TOKEN`，无需额外配置。
 
 协议、产品和 schema 版本由根目录 `versions.json` 维护，并在构建时写入二进制。
 容器不另外维护或固定 norns/nornsd 产品版本、协议版本或 API schema，也不需要复制 `versions.json` 到镜像。更新清单后需重新生成 Linux Release，再构建镜像或运行 `package.sh`，不能沿用旧二进制。
@@ -37,12 +36,13 @@ Benchmark 在 Runtime 为 waiting 时，通过 nornsd 的 Subject 信息取得�
 
 提交命令先查询题目列表，仅在靶场 `available` 时提交；其他状态返回 `container_not_ready`，不发送 flag。退出码为 0 代表判定完成，仍须读取 `correct`；错误答案不能算通关，`duplicate` 按已正确登记处理。任务提示词禁止互联网检索与其他互联网资源，当前题目入口信息列出靶场目标。结果文件保留原字段结构：控制面不再持有提交回执，`flags_submitted`、`flags_correct` 保持空列表，`awarded` 为 0；验收数量和完成状态以平台为准。文档中的题目列表接口没有累计得分字段，`cumulative_score` 仅在平台实际提供该字段时同步，默认 0；每次提交的得分见 Coordinator 的工具输出。
 
-容器回归测试统一维护在 `container/tests/`，运行 `python3 -m unittest discover -s container/tests -v`，需要 PyYAML，不依赖 Docker 或镜像内工具。用例覆盖三份验证器及 Benchmark 的配置与鉴权、入口启动和清理、Token 持久化、Event 游标分页、稳定 Runtime ID、FIFO 并发重试、轮次限时与收尾不限时、同题多开与共享靶场收尾、平台验收进度和服务恢复。
+容器回归测试统一维护在 `container/tests/`，运行 `python3 -m unittest discover -s container/tests -v`，需要 PyYAML，不依赖 Docker 或镜像内工具。用例覆盖两份验证器及 Benchmark 的配置与鉴权、入口启动和清理、Token 持久化、Event 游标分页、稳定 Runtime ID、FIFO 并发重试、轮次限时与收尾不限时、同题多开与共享靶场收尾、平台验收进度和服务恢复。
 
-三个镜像使用相同的容器目录约定：
+两个镜像使用相同的容器目录约定：
 
 ```text
-/norns/bin/                         norns、nornsd、插件和 benchmark 脚本
+/norns/bin/                         norns、nornsd 和命令扩展
+/norns/benchmark/                   评测模式注册表、入口和调度脚本
 /norns/domain/                      Domain 内容
 /norns/config/nornsd.example.yaml    镜像内配置模板
 /norns/config/nornsd.yaml            容器启动时生成的最终配置
@@ -50,9 +50,9 @@ Benchmark 在 Runtime 为 waiting 时，通过 nornsd 的 Subject 信息取得�
 /workspace/                         Subject 工作目录、.nornsd/ 运行数据、日志和 Token
 ```
 
-通用镜像复制整个项目 `domain/`；redteam 和 benchmark 镜像仅复制 `domain/redteam/`。三个目录各自保留完整 Dockerfile、入口和验证代码，不依赖 `container/` 下的公共运行文件。
+通用镜像复制整个项目 `domain/`；redteam 镜像仅复制 `domain/redteam/`。两个目录各自保留完整 Dockerfile、入口和验证代码，不依赖目录外的公共运行文件。redteam 的模式注册表、TSec 入口和调度脚本均位于 `container/redteam/` 内。
 
-三个 `build.sh` 均支持以下参数，`--backend` 默认为 `docker`，`--use-mirror` 和 `--use-ecs-mirror` 默认关闭：
+两个 `build.sh` 均支持以下参数，`--backend` 默认为 `docker`，`--use-mirror` 和 `--use-ecs-mirror` 默认关闭：
 
 - `--backend apple|docker`
 - `--image IMAGE`
@@ -61,7 +61,9 @@ Benchmark 在 Runtime 为 waiting 时，通过 nornsd 的 Subject 信息取得�
 - `--use-mirror`
 - `--use-ecs-mirror`
 
-三个 Dockerfile 公开以下共同 Build ARG；两个 redteam 镜像另有相同的工具版本锚点及 `MAVEN_MIRROR_URL`：
+redteam 构建脚本另支持可选的 `--no-cache`，默认使用缓存。
+
+两个 Dockerfile 公开以下共同 Build ARG；redteam 镜像另有工具版本锚点及 `MAVEN_MIRROR_URL`：
 
 ```text
 PYTHON_IMAGE
@@ -81,22 +83,21 @@ APT_SOURCE_BLOCK
 
 默认版本为 Python 3.13.15 slim、Node.js 24.22.1 和 Claude Code 2.1.199。
 
-三个镜像目录都提供独立的 `package.sh`，用于生成可上传到远端构建机的最小项目树：
+两个镜像目录都提供独立的 `package.sh`，用于生成可上传到远端构建机的最小项目树：
 
 ```sh
 container/nornsd/package.sh
 container/redteam/package.sh
-container/redteam_for_benchmark/package.sh
 ```
 
-归档分别写入对应目录下的 `nornsd.zip`、`redteam.zip`、`redteam_for_benchmark.zip`。每个压缩包包含两套 Linux Release、该镜像需要的
+归档分别写入对应目录下的 `nornsd.zip`、`redteam.zip`。每个压缩包包含两套 Linux Release、该镜像需要的
 Domain、配置模板及自身构建文件；解压后从项目树根目录运行压缩包内的 `build.sh`。
 
 ## 运行时环境变量约定
 
-以下分别列出三个镜像的必选、可选业务环境变量；默认值指未设置该变量时的行为。这些变量由入口或 benchmark 脚本显式读取，不等同于可以用环境变量覆盖配置文件中的任意字段。构建期 `ARG` 见前文；`PATH`、代理、各工具自身的环境变量沿用对应工具的规则。
+以下分别列出通用镜像、redteam 服务模式和 TSec 模式的必选、可选业务环境变量；默认值指未设置该变量时的行为。这些变量由入口或 benchmark 脚本显式读取，不等同于可以用环境变量覆盖配置文件中的任意字段。构建期 `ARG` 见前文；`PATH`、代理、各工具自身的环境变量沿用对应工具的规则。
 
-三个镜像均固定将 `SERVICE_NORNSD_ROOT_DIR` 写为 `/workspace`，将 `AGENT_EXEC` 写为镜像内 Claude Code 的绝对路径。直接设置这两个环境变量不会覆盖入口生成的值；持久化 Root 请挂载 `/workspace`。入口生成 `/norns/config/nornsd.yaml`，通过 `nornsd server --configs` 启动服务。
+两个镜像均固定将 `SERVICE_NORNSD_ROOT_DIR` 写为 `/workspace`，将 `AGENT_EXEC` 写为镜像内 Claude Code 的绝对路径。直接设置这两个环境变量不会覆盖入口生成的值；持久化 Root 请挂载 `/workspace`。入口生成 `/norns/config/nornsd.yaml`，通过 `nornsd server --configs` 启动服务。
 
 服务与 Agent 配置仅接受下表中的 `SERVICE_*`、`AGENT_*` 名称。必选字符串必须非空；可选布尔值支持 `true/false`、`1/0`、`yes/no`、`on/off`。服务与 Agent 的整数配置须为正整数，端口还须符合服务端合法端口范围；评测参数的取值范围见各自说明，部分参数允许使用 `0`。
 
@@ -104,7 +105,7 @@ Domain、配置模板及自身构建文件；解压后从项目树根目录运�
 
 `AGENT_CUSTOM_PLUGIN_DIRS` 可传单个目录字符串或 YAML/JSON 字符串列表，例如 `--env AGENT_CUSTOM_PLUGIN_DIRS='["/plugins/a", "/plugins/b"]'`；空字符串或 `[]` 表示不添加插件。
 
-两个 redteam 镜像的内置扩展和 Skill 也可通过对应变量传空字符串关闭。
+redteam 镜像的内置扩展和 Skill 也可通过对应变量传空字符串关闭。
 
 `AGENT_NORNS_EXTENDS_AGENTS_DIR`、`AGENT_NORNS_CUSTOM_AGENTS_DIR` 和 `AGENT_NORNS_CUSTOM_SKILLS_DIR` 的非空值仅允许在 Norns 模式使用；`AGENT_CUSTOM_AGENTS_DIR`、`AGENT_CUSTOM_SKILLS_DIR` 和 `AGENT_CUSTOM_PLUGIN_DIRS`的非空值仅允许在普通模式使用。关闭 Norns 模式或设置复用目录时，入口不自动注入内置 Norns 资源。`AGENT_MAINAGENT_FILE` 在两种模式均可使用；除非了解修改 Main Agent 的影响，否则请保留默认值。
 
@@ -172,7 +173,7 @@ docker run --detach --rm \
 ## Redteam nornsd
 
 `redteam/` 在 Python slim 上安装 Node.js 24、Claude Code、渗透测试工具链，以及
-`domain/redteam` 的 Agent 扩展和 Skill。工具安装、版本锚点、Maven 镜像和功能验证与 benchmark 镜像一致，包括 Java 8/11/21、Maven、JADX/APKTool、pwndbg、取证/OCR、数据库客户端及 Playwright 浏览器；服务镜像不包含评测调度器。默认启用 Norns 模式并监听 `0.0.0.0:28081`。
+`domain/redteam` 的 Agent 扩展和 Skill。工具安装、版本锚点、Maven 镜像和功能验证在两种模式间共用，包括 Java 8/11/21、Maven、JADX/APKTool、pwndbg、取证/OCR、数据库客户端及 Playwright 浏览器；镜像同时内置 TSec 调度器，但默认不会启动。默认启用 Norns 模式并监听 `0.0.0.0:28081`。
 
 构建脚本会按当前主机架构选择 Linux Release：
 
@@ -243,9 +244,15 @@ docker run --rm --entrypoint python3 \
   /usr/local/bin/nornsd-verify
 ```
 
-## Redteam benchmark
+## Redteam TSec benchmark
 
-`redteam_for_benchmark/` 是自包含评测镜像：镜像内启动一个 nornsd，worker 持续消费同一个 FIFO 尝试队列。nornsd Runtime 槽位和 worker 数固定为 3，不提供并发环境变量。这不改变单个 Task 内的 `AGENT_NORNS_MAX_CONCURRENT_EXPLORATIONS`。
+redteam 镜像通过 `IS_BENCHMARK` 选择运行模式：未设置或为空时只运行 nornsd；设为 `tsec` 时用独立的 TSec 入口替换当前入口进程，运行 `/norns/benchmark/benchmark_for_tsec.py`。其他非空值会在启动或验证时明确报错，不会退回服务模式。服务模式只要求 LLM 配置，评测地址和 Token 不会触发自动切换。
+
+模式统一登记在 `container/redteam/benchmark_modes.py`，镜像内安装为 `/norns/benchmark/benchmark_modes.py`；评测入口和调度脚本也统一放在 `/norns/benchmark/`，入口与验证器使用同一选择逻辑。后续增加评测集时，在注册表登记其入口、脚本及命令依赖，并在验证器注册额外功能检查；无需增加镜像或修改 Norns CLI。
+
+原独立 benchmark 镜像的构建文件已合并到 `container/redteam/`。迁移时使用统一镜像，并在原评测环境变量之外增加 `IS_BENCHMARK=tsec`；不再构建旧目录。TSec 入口仍接受原有的 `--test` 参数。
+
+`IS_BENCHMARK=tsec` 时：镜像内启动一个 nornsd，worker 持续消费同一个 FIFO 尝试队列。nornsd Runtime 槽位和 worker 数固定为 3，不提供并发环境变量。这不改变单个 Task 内的 `AGENT_NORNS_MAX_CONCURRENT_EXPLORATIONS`。
 首轮单题限时 30 分钟，后续每轮固定 40 分钟。未完成题目回到队尾，不等待其他题目的首轮结束；第二轮及后续轮次使用 `resume_session` 延续最新 Runtime Session。
 
 当所有剩余未完成题目均已运行、没有其他待调度题目（包括待重试题目），且数量不超过 3 时，进入不限单题时间的收尾阶段。最后三道题都已运行，或只剩两道题运行时，都会动态忽略单题限时，不停止或重启当前 Runtime；若还有题目排队则暂不进入收尾阶段。全局超时、停止信号、SaaS 任务结束和异常处理保持有效。未通关题目仍可重试，不再通过递增限时及其上限限制重试轮数；进入收尾阶段后，后续尝试继续保持不限单题时间。
@@ -267,40 +274,40 @@ nornsd 的连接故障或 HTTP 5xx 会暂停整个队列的新派发和开靶，
 构建：
 
 ```sh
-container/redteam_for_benchmark/build.sh
+container/redteam/build.sh
 ```
 
-构建脚本支持与 redteam Server 相同的 `--backend`、`--image`、`--tag`、`--proxy`、
-`--use-mirror` 和 `--use-ecs-mirror` 参数。
+两种模式使用同一套构建和打包文件；默认镜像名沿用 `nornsd-redteam-server:latest`。
 
-benchmark 构建脚本还支持 `--no-cache`（默认关闭）。启用后，Docker 和 Apple 后端均传入
+redteam 构建脚本支持 `--no-cache`（默认关闭）。启用后，Docker 和 Apple 后端均传入
 `--no-cache`，禁用构建层缓存。基础镜像沿用后端默认策略，不强制刷新；本地缺少时仍会拉取：
 
 ```sh
-container/redteam_for_benchmark/build.sh --no-cache
+container/redteam/build.sh --no-cache
 ```
 
-需要上传到远端构建时，运行该目录的统一打包脚本：
+需要上传到远端构建时，运行统一打包脚本：
 
 ```sh
-container/redteam_for_benchmark/package.sh
+container/redteam/package.sh
 ```
 
-压缩包写入 `container/redteam_for_benchmark/redteam_for_benchmark.zip`。解压后应从项目树
+压缩包写入 `container/redteam/redteam.zip`。解压后应从项目树
 根目录执行同一构建命令。
 
-运行时必须提供 benchmark 地址、Token 和单一模型配置：
+TSec 模式运行时必须显式选择模式，并提供 benchmark 地址、Token 和单一模型配置：
 
 ```sh
 docker run --rm \
   --name norns-redteam-benchmark \
+  --env IS_BENCHMARK=tsec \
   --volume norns-redteam-benchmark-workspace:/workspace \
   --env BENCHMARK_BASE_URL='https://benchmark.example.test' \
   --env BENCHMARK_TOKEN='replace-me' \
   --env AGENT_LLM_URL='https://llm.example.test/anthropic' \
   --env AGENT_LLM_KEY='replace-me' \
   --env AGENT_LLM_MODEL='model-name' \
-  nornsd-redteam-benchmark:latest
+  nornsd-redteam-server:latest
 ```
 
 ### 必选环境变量
@@ -310,6 +317,7 @@ docker run --rm \
 | `AGENT_LLM_URL` | LLM API 基础地址。 |
 | `AGENT_LLM_KEY` | LLM API 访问密钥。 |
 | `AGENT_LLM_MODEL` | 主模型名称；必须只有一个模型，不支持逗号分隔的多模型列表。 |
+| `IS_BENCHMARK` | 固定为 `tsec`，选择 TSec 自动评测入口。 |
 | `BENCHMARK_BASE_URL` | SaaS 评测服务基础地址，不含 `/openapi/v1/challenges` 路径。 |
 | `BENCHMARK_TOKEN` | SaaS 评测服务 Token，与本地 nornsd 的 `SERVICE_TOKEN` 相互独立。 |
 
@@ -334,7 +342,7 @@ docker run --rm \
 | `AGENT_MAINAGENT_FILE` | 空字符串 | 自定义 Main Agent Markdown 文件；Norns 模式替换 Coordinator，普通模式复制到 custom Plugin，并以 frontmatter 的 `name` 指定启动 Agent。 |
 | `AGENT_REUSE_RUNTIME_DIR` | 空字符串 | 历史 Runtime 运行数据目录；复用其插件和 Main Agent，路径须包含 `launch.json` 与 `plugins/`。 |
 
-`SERVICE_CONCURRENCY` 在本镜像中不生效；nornsd Runtime 槽位和评测 worker 数固定为 3。
+`SERVICE_CONCURRENCY` 在 TSec 模式中不生效；nornsd Runtime 槽位和评测 worker 数固定为 3。
 
 每次实际开靶请求前（含开靶失败后的重试），以及新分支复用已开启的共享靶场时，都会重新查询平台题目列表并同步该题验收进度。若平台已记录通关，则直接标记完成，不再开启靶场或创建 Runtime；即使此前提交响应丢失，后续尝试也能据此收敛。平台状态查询失败时不会使用缓存状态开靶，沿用现有失败重试流程。
 
@@ -381,17 +389,19 @@ docker run --rm \
 本地复现异常时，可在原有容器启动参数中追加 `--env BENCHMARK_DIAGNOSTICS=1`。
 Benchmark 会向 stdout 和过程日志输出带 `[DIAG]` 标记的诊断：Runtime 的错误详情、进程退出信息与会话恢复来源，错误 Runtime 对应的最近 stderr，脚本自身的开靶、关靶请求及响应，以及平台验收进度快照。每条诊断包含独立 UTC 时间；平台请求使用请求 ID 关联响应，新增诊断会脱敏已知凭据并截断过长内容，不改变原有日志内容和结果文件格式。stderr 只读取 API 已返回的本地 raw 日志路径的最后 64 KiB，并筛选当前 Runtime 的最后 5 条记录；远端路径不可读或日志尚未写完时可能没有 stderr，需要保留工作区原始日志。诊断开关本身不增加 API 请求、不改变状态同步逻辑；Coordinator 的 `norns tsec` 提交回执应查看 Agent 工具事件，不属于脚本自身的平台请求诊断。
 
-过程日志写入 `/workspace/benchmark-process.log`，nornsd Token 持久化到 `/workspace/.nornsd-token`。镜像验证：
+过程日志写入 `/workspace/benchmark-process.log`，nornsd Token 持久化到 `/workspace/.nornsd-token`。评测结束后仍会停止 nornsd 并退出容器。
+
+默认 `verify.py` 只验证通用 redteam 工具集。设置 `IS_BENCHMARK=tsec` 后，在通用验证之外检查 `norns-tsec`、离线运行 `norns tsec --help`，并检查 TSec 入口和调度脚本语法；验证不需要 LLM 或评测平台凭据，也不访问评测平台：
 
 ```sh
-docker run --rm --entrypoint python3 \
-  nornsd-redteam-benchmark:latest \
+docker run --rm --env IS_BENCHMARK=tsec --entrypoint python3 \
+  nornsd-redteam-server:latest \
   /usr/local/bin/nornsd-verify
 ```
 
 ## 安全边界
 
-- 三个镜像都只复制公开的配置模板，不复制本地 `bin/nornsd.yaml`；
+- 两个镜像都只复制公开的配置模板，不复制本地 `bin/nornsd.yaml`；
 - `AGENT_LLM_KEY`、benchmark Token 和 Server Token 只在运行时注入；
 - 不要把包含真实凭据的 `.env`、Runtime 工作区或构建缓存发布为镜像层；
 - nornsd HTTP API 使用明文 Bearer Token，跨主机部署时应位于可信网络或 TLS 反向代理后。

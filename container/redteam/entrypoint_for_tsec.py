@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start one nornsd and the single-model FIFO benchmark with three Runtime slots."""
+"""Start one nornsd and the single-model TSec FIFO benchmark with three Runtime slots."""
 from __future__ import annotations
 
 import json
@@ -27,7 +27,7 @@ CLAUDE_EXEC = Path("/norns/engine/cc/node_modules/.bin/claude")
 NORNS_BIN = Path("/norns/bin/norns")
 TSEC_BIN = NORNS_BIN.with_name("norns-tsec")
 NORNSD_BIN = Path("/norns/bin/nornsd")
-BENCHMARK_BIN = Path("/norns/bin/benchmark.py")
+BENCHMARK_BIN = Path("/norns/benchmark/benchmark_for_tsec.py")
 REDTEAM_DOMAIN_DIR = "/norns/domain/redteam/extend_agents"
 REDTEAM_SKILLS_DIR = "/norns/domain/redteam/custom_skills"
 
@@ -142,7 +142,7 @@ def write_token_file(token: str) -> None:
 
 
 def persisted_token() -> str:
-    """Load or create the token shared by nornsd and benchmark.py."""
+    """Load or create the token shared by nornsd and benchmark_for_tsec.py."""
     configured = os.environ.get("SERVICE_TOKEN", "").strip()
     if configured:
         write_token_file(configured)
@@ -251,7 +251,7 @@ def wait_healthy(proc: subprocess.Popen, base: str, deadline: float, token: str)
     # Bearer 鉴权(那条 "serving a Bearer token over plaintext HTTP on a non-loopback
     # address" warning 即此)。不带 Authorization 头则 health 恒 401 → wait_healthy 死等
     # 到 ENTRYPOINT_HEALTH_WAIT 超时。故探活必须带
-    # Authorization: Bearer <token>，与启动 nornsd 和 benchmark.py 使用同一持久 token。
+    # Authorization: Bearer <token>，与启动 nornsd 和 benchmark_for_tsec.py 使用同一持久 token。
     while time.monotonic() < deadline:
         if _received_signal is not None:
             return False, f"收到停止信号({_received_signal})"
@@ -353,7 +353,7 @@ def _env_float_or(name: str, default: float) -> float:
 
 def run_benchmark(specs: list, token: str, initial: float, retry: float,
                   run_id: str) -> int:
-    """Run benchmark.py once against the single healthy nornsd."""
+    """Run benchmark_for_tsec.py once against the single healthy nornsd."""
     if len(specs) != 1:
         raise ValueError("benchmark requires exactly one healthy nornsd")
     env = dict(os.environ)
@@ -363,7 +363,7 @@ def run_benchmark(specs: list, token: str, initial: float, retry: float,
     env["BENCHMARK_INITIAL_LIMIT_MINUTES"] = str(initial)
     env["BENCHMARK_RETRY_LIMIT_MINUTES"] = str(retry)
     env["BENCHMARK_RUN_ID"] = run_id
-    log(f"运行 benchmark.py: 初始单题限时={initial}min "
+    log(f"运行 benchmark_for_tsec.py: 初始单题限时={initial}min "
         f"后续每轮={retry}min model={env['AGENT_LLM_MODEL']}")
     global _benchmark_proc
     proc = subprocess.Popen([sys.executable, str(BENCHMARK_BIN)], env=env)
@@ -372,7 +372,7 @@ def run_benchmark(specs: list, token: str, initial: float, retry: float,
         returncode = proc.wait()
     finally:
         _benchmark_proc = None
-    log(f"benchmark.py 退出 code={returncode}")
+    log(f"benchmark_for_tsec.py 退出 code={returncode}")
     return returncode
 
 
@@ -417,10 +417,10 @@ def build_specs(models: list, token: str) -> list:
 def main() -> int:
     global _received_signal
     _received_signal = None
-    # --test(仅本地试跑用)：进程内把 env BENCHMARK_TEST_ENV=1 透传给 benchmark.py，
+    # --test(仅本地试跑用)：进程内把 env BENCHMARK_TEST_ENV=1 透传给 benchmark_for_tsec.py，
     # 由其把"临时环境/无 pentest-tools,基于当前环境解题"追加到提示词末尾。
-    # 真实/官方调用不传 --test 即为关闭：给 benchmark.py 的子进程参数恒为
-    # [python3, /norns/bin/benchmark.py]，从不携带 --test，提示词保持原样。
+    # 真实/官方调用不传 --test 即为关闭：给 benchmark_for_tsec.py 的子进程参数恒为
+    # [python3, /norns/benchmark/benchmark_for_tsec.py]，从不携带 --test，提示词保持原样。
     if "--test" in sys.argv:
         os.environ["BENCHMARK_TEST_ENV"] = "1"
         log("启用 --test：提示词末尾加注临时环境/无 pentest-tools(仅本地试跑用)")
@@ -503,7 +503,7 @@ def main() -> int:
         warn(f"收到信号 {_received_signal}，benchmark 已停止")
         return 128 + _received_signal
     if benchmark_rc != 0:
-        warn(f"benchmark.py 非正常退出(code={benchmark_rc})")
+        warn(f"benchmark_for_tsec.py 非正常退出(code={benchmark_rc})")
         return benchmark_rc if benchmark_rc > 0 else 1
 
     final = read_result(result_file)

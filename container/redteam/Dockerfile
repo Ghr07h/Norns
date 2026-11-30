@@ -1,4 +1,4 @@
-# 独立的 Norns redteam 服务镜像，工具链与 redteam_for_benchmark 保持一致。
+# 统一的 Norns redteam 镜像，默认运行服务；IS_BENCHMARK=tsec 时运行 TSec 评测。
 
 ARG PYTHON_IMAGE=python:3.13.15-slim
 FROM ${PYTHON_IMAGE}
@@ -519,8 +519,11 @@ RUN set -eux; \
 COPY ${NORNS_RELEASE_DIR}/ /norns/bin/
 COPY nornsd/configs/nornsd/nornsd.example.yaml /norns/config/nornsd.example.yaml
 COPY domain/redteam/ /norns/domain/redteam/
-# 通用服务入口，不启动 benchmark 调度器。
+# 默认服务入口按 IS_BENCHMARK 分发；评测入口保留独立生命周期管理。
 COPY container/redteam/entrypoint.py /usr/local/bin/nornsd-entrypoint
+COPY container/redteam/benchmark_modes.py /norns/benchmark/benchmark_modes.py
+COPY container/redteam/entrypoint_for_tsec.py /norns/benchmark/entrypoint_for_tsec.py
+COPY container/redteam/benchmark_for_tsec.py /norns/benchmark/benchmark_for_tsec.py
 COPY container/redteam/verify.py /usr/local/bin/nornsd-verify
 
 # 构建期点验: 全量硬点验, 任何件缺失/不可用立即中断, 不带病出镜像。
@@ -557,13 +560,16 @@ RUN set -eux; \
 RUN set -eux; \
     test -f /norns/bin/norns; \
     test -f /norns/bin/nornsd; \
+    test -f /norns/bin/norns-tsec; \
     test -f /norns/domain/redteam/extend_agents/meta.json; \
     test -d /norns/domain/redteam/custom_skills; \
     chmod 0755 /norns/bin/norns /norns/bin/nornsd \
-      /usr/local/bin/nornsd-entrypoint /usr/local/bin/nornsd-verify; \
+      /usr/local/bin/nornsd-entrypoint /usr/local/bin/nornsd-verify \
+      /norns/benchmark/entrypoint_for_tsec.py /norns/benchmark/benchmark_for_tsec.py; \
     find /norns/bin -maxdepth 1 -type f -name 'norns-*' -exec chmod 0755 {} \;; \
     chmod 0600 /norns/config/nornsd.example.yaml; \
-    python3 -m py_compile /usr/local/bin/nornsd-entrypoint; \
+    python3 -m py_compile /usr/local/bin/nornsd-entrypoint /norns/benchmark/benchmark_modes.py \
+      /norns/benchmark/entrypoint_for_tsec.py /norns/benchmark/benchmark_for_tsec.py; \
     python3 -c "import yaml; print('pyyaml ok')"; \
     python3 -c "import json, urllib.request, subprocess, secrets, signal, re, threading, concurrent.futures; print('stdlib ok')"; \
     printf '%s\n' '{' '  "hasCompletedOnboarding": true' '}' > /root/.claude.json; \
@@ -577,5 +583,5 @@ EXPOSE 28081
 VOLUME ["/workspace"]
 STOPSIGNAL SIGTERM
 
-# 不接受位置参数；通过环境变量生成 nornsd.yaml 并启动服务。
+# 通过环境变量生成 nornsd.yaml；IS_BENCHMARK 未设置/为空时只启动服务。
 ENTRYPOINT ["/usr/local/bin/nornsd-entrypoint"]

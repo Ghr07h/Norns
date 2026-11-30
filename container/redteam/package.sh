@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 将构建 redteam nornsd 镜像所需的最小项目树打包，便于上传到远端构建机。
+# 将构建统一 redteam 镜像所需的最小项目树打包，便于上传到远端构建机。
 
 set -euo pipefail
 
@@ -12,30 +12,35 @@ command -v zip >/dev/null 2>&1 || {
   exit 1
 }
 
-required_paths=(
+required_files=(
   "release/linux-arm64/norns"
   "release/linux-arm64/nornsd"
+  "release/linux-arm64/norns-tsec"
   "release/linux-x64/norns"
   "release/linux-x64/nornsd"
+  "release/linux-x64/norns-tsec"
   "nornsd/configs/nornsd/nornsd.example.yaml"
   "domain/redteam/extend_agents/meta.json"
   "domain/redteam/custom_skills"
   "container/redteam/Dockerfile"
   "container/redteam/Dockerfile.dockerignore"
   "container/redteam/build.sh"
+  "container/redteam/benchmark_for_tsec.py"
   "container/redteam/entrypoint.py"
+  "container/redteam/entrypoint_for_tsec.py"
+  "container/redteam/benchmark_modes.py"
   "container/redteam/verify.py"
 )
 
-for relative_path in "${required_paths[@]}"; do
+for relative_path in "${required_files[@]}"; do
   [ -e "$project_root/$relative_path" ] || {
     echo "错误: 缺少 $project_root/$relative_path" >&2
-    echo "请先在项目根目录执行 ./release.sh --all-platforms 生成 Linux release。" >&2
+    echo "请先在项目根目录执行 ./release.sh --all-platforms --with-ext tsec 生成 Linux release。" >&2
     exit 1
   }
 done
 
-tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/nornsd-redteam-package.XXXXXX")
+tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/norns-redteam-package.XXXXXX")
 trap 'rm -rf "$tmp_dir"' EXIT
 tmp_archive="$tmp_dir/$(basename "$archive")"
 
@@ -48,7 +53,10 @@ zip -X -q -r "$tmp_archive" \
   container/redteam/Dockerfile \
   container/redteam/Dockerfile.dockerignore \
   container/redteam/build.sh \
+  container/redteam/benchmark_for_tsec.py \
   container/redteam/entrypoint.py \
+  container/redteam/entrypoint_for_tsec.py \
+  container/redteam/benchmark_modes.py \
   container/redteam/verify.py \
   -x '*/.DS_Store' '*/__pycache__/*' '*.pyc' '*.zip'
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate artifacts installed in the redteam server image."""
+"""Validate artifacts installed in the redteam image."""
 
 import importlib
 import json
@@ -11,6 +11,9 @@ import py_compile
 import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, "/norns/benchmark")
+from benchmark_modes import BENCHMARKS, selected_benchmark
 
 NODE_VERSION = "v" + os.environ.get("NORNS_IMAGE_NODE_VERSION", "24.22.1")
 CLAUDE_CODE_VERSION = os.environ.get("NORNS_IMAGE_CLAUDE_CODE_VERSION", "2.1.199")
@@ -127,6 +130,24 @@ def require(condition: bool, message: str) -> None:
 def command_output(argv: list[str]) -> str:
     result = subprocess.run(argv, check=True, capture_output=True, text=True)
     return (result.stdout or result.stderr).strip()
+
+
+def check_tsec_help() -> None:
+    """Check extension discovery and startup without contacting TSecBench."""
+    result = subprocess.run(
+        ["norns", "tsec", "--help"],
+        check=False, capture_output=True, text=True, timeout=10,
+    )
+    output = "\n".join((result.stdout or "", result.stderr or "")).strip()
+    require(
+        result.returncode == 0,
+        f"norns tsec --help failed (exit {result.returncode}): {output}",
+    )
+    require(
+        all(marker in output for marker in ("Usage: norns tsec", "--unique-code", "--flag"))
+        and "EXTENSION_NOT_FOUND" not in output,
+        f"norns tsec --help did not return TSec usage: {output}",
+    )
 
 
 def import_module(name: str) -> None:
@@ -334,7 +355,19 @@ def check_template() -> None:
     )
 
 
+def check_tsec(verification: Verification) -> None:
+    verification.check("norns tsec extension help", check_tsec_help)
+
+
+BENCHMARK_CHECKS = {"tsec": check_tsec}
+
+
 def main() -> int:
+    try:
+        benchmark = selected_benchmark()
+    except ValueError as error:
+        print(f"image verification: {error}", file=sys.stderr)
+        return 2
     verification = Verification()
     for name in REQUIRED_COMMANDS:
         verification.check(
@@ -399,7 +432,7 @@ def main() -> int:
                 f"missing or truncated: {path} (min {min_size} bytes)",
             ),
         )
-    for path in ("/usr/local/bin/nornsd-entrypoint",):
+    for path in ("/usr/local/bin/nornsd-entrypoint", "/norns/benchmark/benchmark_modes.py"):
         verification.check(
             f"Python syntax: {path}",
             lambda path=path: py_compile.compile(path, doraise=True),
@@ -427,10 +460,23 @@ def main() -> int:
             "/workspace is missing or not writable",
         ),
     )
+    if benchmark:
+        mode = BENCHMARKS[benchmark]
+        for name in mode.commands:
+            verification.check(
+                f"command available: {name}",
+                lambda name=name: require(shutil.which(name) is not None, f"missing command: {name}"),
+            )
+        for path in (mode.entrypoint, mode.script):
+            verification.check(
+                f"Python syntax: {path}",
+                lambda path=path: py_compile.compile(path, doraise=True),
+            )
+        BENCHMARK_CHECKS[benchmark](verification)
     verification.print_summary()
     if verification.failed:
         return 1
-    print("redteam server image verification: ok")
+    print(f"redteam image verification: ok ({benchmark or 'server'})")
     return 0
 
 

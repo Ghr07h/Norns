@@ -7,6 +7,9 @@ import sys
 
 import yaml
 
+sys.path.insert(0, "/norns/benchmark")
+from benchmark_modes import BENCHMARKS, selected_benchmark
+
 
 # Runtime paths and defaults. Keep these together so the image contract is easy to inspect.
 TEMPLATE_PATH = Path("/norns/config/nornsd.example.yaml")
@@ -205,6 +208,16 @@ def write_runtime_config(config: dict) -> None:
 
 
 def main() -> int:
+    try:
+        benchmark = selected_benchmark()
+    except ValueError as error:
+        print(f"nornsd: container configuration failed: {error}", file=sys.stderr)
+        return 2
+    if benchmark:
+        # Replace PID 1 so the benchmark keeps its own signal and exit handling.
+        argv = [sys.executable, BENCHMARKS[benchmark].entrypoint, *sys.argv[1:]]
+        os.execv(argv[0], argv)
+        return 0
     if len(sys.argv) != 1:
         print("nornsd: this image does not accept command-line arguments", file=sys.stderr)
         return 2
