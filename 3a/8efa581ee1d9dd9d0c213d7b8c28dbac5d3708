@@ -1,0 +1,22 @@
+norns/internal/version/versions_generated.go
+  h_32bccb164adb56 4
+nornsd/internal/version/versions_generated.go
+  h_32bccb164adb56 4
+versions.json
+  h_32bccb164adb56 4,9,19
+well/src-tauri/Cargo.lock
+  h_32bccb164adb56 5230
+well/src-tauri/Cargo.toml
+  h_32bccb164adb56 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3a8efa581ee1d9dd9d0c213d7b8c28dbac5d3708",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
