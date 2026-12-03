@@ -170,7 +170,7 @@ function StandardEventContent({ event, payload }: { event: PublicEvent; payload:
     case "runtime.started": {
       const slot = numberValue(payload?.slot);
       const mode = stringValue(payload?.mode);
-      return <EventMessage><p>{slot !== null ? t("events.messages.runtimeStartedSlot", { slot }) : mode ? t("events.messages.runtimeStartedMode", { mode }) : t("events.messages.runtimeStarted")}</p></EventMessage>;
+      return <EventMessage><p>{slot !== null ? t("events.messages.runtimeStartedSlot", { slot }) : mode ? t("events.messages.runtimeStartedMode", { mode }) : t("events.messages.runtimeStarted")}</p>{mode === "interactive" && <p>{t("events.messages.interactiveHistoryHint", { transcript: t("runtime.transcript") })}</p>}</EventMessage>;
     }
     case "instruction":
     case "instruction.dispatched": {
