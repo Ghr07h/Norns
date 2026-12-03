@@ -128,7 +128,12 @@ export BUILD_TIME="${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 
 for product in "${products[@]}"; do
   if [[ "$product" == well ]]; then
-    (cd well && npm run release -- --output "$staging/artifacts")
+    (
+      cd well
+      # Skip Finder DMG styling for local macOS builds; --gitrelease exits above.
+      if [[ "$host_os" == darwin ]]; then export CI=true; fi
+      npm run release -- --output "$staging/artifacts"
+    )
   elif [[ "$product" == norns ]]; then
     (cd norns && go run ./scripts/release.go ${all_platforms[@]+"${all_platforms[@]}"} ${extension_flags[@]+"${extension_flags[@]}"} --output "$staging/artifacts")
   else
