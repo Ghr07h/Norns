@@ -1,0 +1,18 @@
+well/src/components/events/EventRow.tsx
+  h_32bccb164adb56 173
+well/src/i18n/en.ts
+  h_32bccb164adb56 12
+well/src/i18n/zh.ts
+  h_32bccb164adb56 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "71163346c4c283f96c6c2bf82208a4ce62724f5c",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
