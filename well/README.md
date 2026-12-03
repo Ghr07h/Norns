@@ -22,6 +22,8 @@ Well 只通过 nornsd API 工作，不直接访问 Subject 文件系统、SQLite
 3. 进入 Server workspace 浏览 Subject 和 Queue，或创建 Subject 并提交首条 instruction。
 4. 在 Subject 详情中查看实体概览、Runtime（含历史记录）、Agent 消息、事件记录和 Norns 信息。
 
+允许不同名称的 Server 使用同一 URL，也允许同名 Server 使用不同 URL；仅当去除首尾空白后的名称和规范化后的 URL 均相同时拒绝保存。每条记录的 Token、远端身份和本地缓存独立。
+
 同一 URL 后的 `server_id` 改变时，Well 会阻止继续操作，直到用户确认清理该连接的本地缓存。不同 Server 即使产生相同 Subject UUID，也通过本地 Server ID 隔离。
 
 Status/Trace 默认 Markdown，可在格式下拉框切换 YAML/JSON。Norns 信息同时提供 Visual 和 Cog/Exp ID 查询；入口始终开放，服务端分别检查工作区和当前服务的 Norns 可用性。

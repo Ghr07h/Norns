@@ -45,7 +45,7 @@ Server 是 Well 本地连接记录，不是 nornsd 资源：
 | `password` | 持久或 session-only Token；字段名为 v1 存储兼容名称。 |
 | 时间字段 | 创建、更新与最近成功连接时间。 |
 
-规范化 `base_url` 在本地 registry 中唯一。修改 URL 时保留本地记录 ID，但清除其远端 identity、query cache、Event/View cache 和当前选择；只修改名称或 Token 不清理业务缓存。
+去除首尾空白后的 `name` 与规范化 `base_url` 的组合在本地 registry 中唯一；允许同址不同名称和同名不同地址。新增和编辑均检查该组合，编辑时排除当前记录。修改 URL 时保留本地记录 ID，但清除其远端 identity、query cache、Event/View cache 和当前选择；只修改名称或 Token 不清理业务缓存。
 
 首次成功连接后绑定 `remote_server_id`。同一 URL 后续返回不同 ID 时进入 `identity_changed`，禁止继续远端修改，直到用户确认并清空本地关联数据。多条连接记录可以绑定同一远端 ID，用于同一 root 的多入口访问、迁移恢复或独立副本；Well 显示“识别到重复的 Server Root 记录”告警，但连接保持在线且不阻止工作区操作。
 
@@ -258,7 +258,7 @@ Well 的 npm 开发、构建和 Tauri 入口自动执行轻量版本同步脚本
 
 ## 14. Server Registry
 
-registry 是 versioned `localStorage` document。Repository 层负责 schema 校验、URL 唯一性、时间更新和迁移。单条损坏记录不能使应用白屏；保留可解析记录并显示本地配置错误。
+registry 是 versioned `localStorage` document。Repository 层负责 schema 校验、名称与规范化 URL 组合的唯一性、时间更新和迁移。单条损坏记录不能使应用白屏；保留可解析记录并显示本地配置错误。
 
 Token 分为 persisted 与 session map。UI 不直接从通用 registry object 读取 Token；网络 command 调用前由 credential resolver 明确取得。
 
@@ -368,7 +368,7 @@ agent.result 展示正文、错误列表、停止与本次处理结束原因、�
 验证覆盖：
 
 - Rust URL、认证、Content-Type、body limit、错误和 DTO；
-- registry schema、URL/identity 唯一性与凭据生命周期；
+- registry schema、名称与 URL 组合唯一性、identity 绑定与凭据生命周期；
 - IndexedDB upsert、5,000 条窗口、增量和历史游标；
 - Query key、cursor、focus、request race 与 mutation invalidation；
 - 多 Server/Subject 选择稳定性；

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeAll, beforeEach, expect, it } from "vitest";
-import type { ClientError, ProbeSnapshot } from "../../api/dto";
+import type { ClientError, ConnectionInput, ProbeSnapshot } from "../../api/dto";
 import { keys } from "../../api/query-keys";
 import i18n from "../../i18n";
 import { cacheEvents, clearAllCaches, readLatestCachedEvents } from "../../storage/event-db";
@@ -102,6 +102,40 @@ it("warns without blocking connections that share a Server Root", async () => {
   expect(screen.getAllByText(`nornsd ${snapshot(OLD_ID).service.version} · API schema ${supportedApiSchema}`)).toHaveLength(2);
   for (const badge of screen.getAllByText("重复的 Server Root 记录")) expect(badge).toHaveClass("status-warning");
   for (const button of screen.getAllByRole("button", { name: "进入工作区" })) expect(button).toBeEnabled();
+});
+
+it("connects records at the same URL independently using their own tokens and root identities", async () => {
+  const probes: ConnectionInput[] = [];
+  window.__WELL_BRIDGE__ = { invoke: async <T,>(command: string, args?: Record<string, unknown>) => {
+    if (command === "normalize_server_url") return String(args?.input) as T;
+    if (command === "probe_server") {
+      const connection = args?.connection as ConnectionInput;
+      probes.push(connection);
+      if (connection.password === "first-token") return snapshot(OLD_ID) as T;
+      if (connection.password === "second-token") return snapshot(NEW_ID) as T;
+    }
+    throw new Error(`unexpected command: ${command}`);
+  } };
+  const baseUrl = "http://shared.test";
+  const first = await saveServer({ name: "First root", baseUrl, password: "first-token", rememberPassword: true });
+  const second = await saveServer({ name: "Second root", baseUrl, password: "second-token", rememberPassword: false });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  renderPage(client);
+
+  await waitFor(() => {
+    const servers = readRegistry().servers;
+    expect(servers.find((server) => server.id === first.server.id)?.remote_server_id).toBe(OLD_ID);
+    expect(servers.find((server) => server.id === second.server.id)?.remote_server_id).toBe(NEW_ID);
+    for (const button of screen.getAllByRole("button", { name: "进入工作区" })) expect(button).toBeEnabled();
+  });
+  expect(probes).toContainEqual({ base_url: baseUrl, password: "first-token" });
+  expect(probes).toContainEqual({ base_url: baseUrl, password: "second-token" });
+  for (const [id, remoteId] of [[first.server.id, OLD_ID], [second.server.id, NEW_ID]]) {
+    const queries = client.getQueriesData<ProbeSnapshot>({ queryKey: keys.probe(id) });
+    expect(queries.some(([, data]) => data?.service.server_id === remoteId)).toBe(true);
+    expect(queries.every(([, data]) => !data || data.service.server_id === remoteId)).toBe(true);
+  }
 });
 
 it("shows incompatible API schemas and blocks workspace access", async () => {

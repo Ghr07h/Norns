@@ -53,7 +53,7 @@ export async function saveServer(input: SaveServerInput): Promise<SaveServerResu
   const baseUrl = await normalizeServerUrl(input.baseUrl);
   const current = readRegistry().servers;
   const existing = input.id ? current.find((server) => server.id === input.id) : undefined;
-  if (current.some((server) => server.base_url === baseUrl && server.id !== input.id)) throw new Error("duplicate_server_url");
+  if (current.some((server) => server.name === name && server.base_url === baseUrl && server.id !== input.id)) throw new Error("duplicate_server_name_url");
   const now = new Date().toISOString();
   const urlChanged = Boolean(existing && existing.base_url !== baseUrl);
   const server: ServerRecord = {
