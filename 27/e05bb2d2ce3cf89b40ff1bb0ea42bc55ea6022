@@ -1,0 +1,26 @@
+documents/design/well.md
+  h_32bccb164adb56 48,261,371
+well/README.md
+  h_32bccb164adb56 25-26
+well/src/i18n/en.ts
+  h_32bccb164adb56 17
+well/src/i18n/zh.ts
+  h_32bccb164adb56 17
+well/src/routes/servers/ServersPage.test.tsx
+  h_32bccb164adb56 5,107-140
+well/src/storage/registry.test.ts
+  h_32bccb164adb56 25,27-31,36-63
+well/src/storage/registry.ts
+  h_32bccb164adb56 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "27e05bb2d2ce3cf89b40ff1bb0ea42bc55ea6022",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
