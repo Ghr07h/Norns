@@ -1,0 +1,16 @@
+nornsd/internal/plugin/cc/generator_test.go
+  h_32bccb164adb56 101-107,114-128
+plugin/cc/hooks/pretooluse_ugrep_guard.sh
+  h_32bccb164adb56 16-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ed2e4ef77f9ff7aa40bd6a27bb6aff66eb99e7ef",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
