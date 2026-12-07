@@ -47,7 +47,7 @@ Server 是 Well 本地连接记录，不是 nornsd 资源：
 
 去除首尾空白后的 `name` 与规范化 `base_url` 的组合在本地 registry 中唯一；允许同址不同名称和同名不同地址。新增和编辑均检查该组合，编辑时排除当前记录。修改 URL 时保留本地记录 ID，但清除其远端 identity、query cache、Event/View cache 和当前选择；只修改名称或 Token 不清理业务缓存。
 
-首次成功连接后绑定 `remote_server_id`。同一 URL 后续返回不同 ID 时进入 `identity_changed`，禁止继续远端修改，直到用户确认并清空本地关联数据。多条连接记录可以绑定同一远端 ID，用于同一 root 的多入口访问、迁移恢复或独立副本；Well 显示“识别到重复的 Server Root 记录”告警，但连接保持在线且不阻止工作区操作。
+首次成功连接后绑定 `remote_server_id`。同一 URL 后续返回不同 ID 时进入 `identity_changed`，禁止继续远端修改，直到用户确认并清空本地关联数据。多条连接记录可以绑定同一远端 ID，用于同一 root 的多入口访问、迁移恢复或独立副本；Well 不检查或提示跨记录的 Root 重复情况，各连接独立显示在线、离线、认证失败等实际服务状态。
 
 跨 Server 身份必须组合表示：
 

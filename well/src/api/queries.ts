@@ -5,7 +5,7 @@ import { collectCursorPages } from "./pagination";
 import { keys } from "./query-keys";
 import type { ClientError, ConnectionInput, ProbeSnapshot, QueueEntry, SubjectSummary } from "./dto";
 import type { ServerRecord } from "../storage/registry-schema";
-import { passwordFor, readRegistry } from "../storage/registry";
+import { passwordFor } from "../storage/registry";
 import { useAppFocused, usePollingInterval } from "../polling/focus";
 
 const probeWaiters: Array<() => void> = [];
@@ -23,7 +23,6 @@ export interface ProbeResult {
   state: ConnectionState;
   snapshot?: ProbeSnapshot;
   currentRemoteId?: string;
-  duplicateRoot?: boolean;
 }
 
 export function connectionFor(server: ServerRecord): ConnectionInput | null {
@@ -34,8 +33,7 @@ export function connectionFor(server: ServerRecord): ConnectionInput | null {
 function probeState(server: ServerRecord, snapshot: ProbeSnapshot): ProbeResult {
   const remoteId = snapshot.service.server_id;
   if (server.remote_server_id && remoteId && server.remote_server_id !== remoteId) return { state: "identity_changed", snapshot, currentRemoteId: remoteId };
-  const duplicateRoot = Boolean(remoteId && readRegistry().servers.some((item) => item.id !== server.id && item.remote_server_id === remoteId));
-  return { state: "online", snapshot, currentRemoteId: remoteId, duplicateRoot };
+  return { state: "online", snapshot, currentRemoteId: remoteId };
 }
 
 function classifyError(error: ClientError | null): ConnectionState {

@@ -85,22 +85,23 @@ it("rebinds a changed target when another record already uses the same root", as
   expect(await screen.findByRole("status")).toHaveTextContent("已清除 Changed 的本地数据并绑定到新目标服务。");
 });
 
-it("warns without blocking connections that share a Server Root", async () => {
+it.each(["http://ecs.test", "http://local.test"])("shows connection status for records sharing a Server Root via %s", async (secondUrl) => {
   window.__WELL_BRIDGE__ = { invoke: async <T,>(command: string, args?: Record<string, unknown>) => {
     if (command === "normalize_server_url") return String(args?.input) as T;
     if (command === "probe_server") return snapshot(OLD_ID) as T;
     throw new Error(`unexpected command: ${command}`);
   } };
   const first = await saveServer({ name: "ECS", baseUrl: "http://ecs.test", password: "secret", rememberPassword: true });
-  const second = await saveServer({ name: "Local", baseUrl: "http://local.test", password: "secret", rememberPassword: true });
+  const second = await saveServer({ name: "Local", baseUrl: secondUrl, password: "secret", rememberPassword: true });
   bindRemoteIdentity(first.server.id, OLD_ID);
   bindRemoteIdentity(second.server.id, OLD_ID);
 
   renderPage();
 
-  await waitFor(() => expect(screen.getAllByText("重复的 Server Root 记录")).toHaveLength(2));
+  await waitFor(() => expect(screen.getAllByText("在线")).toHaveLength(2));
   expect(screen.getAllByText(`nornsd ${snapshot(OLD_ID).service.version} · API schema ${supportedApiSchema}`)).toHaveLength(2);
-  for (const badge of screen.getAllByText("重复的 Server Root 记录")) expect(badge).toHaveClass("status-warning");
+  for (const badge of screen.getAllByText("在线")) expect(badge).toHaveClass("status-ok");
+  expect(screen.queryByText("重复的 Server Root 记录")).not.toBeInTheDocument();
   for (const button of screen.getAllByRole("button", { name: "进入工作区" })) expect(button).toBeEnabled();
 });
 
@@ -164,7 +165,7 @@ it("shows incompatible API schemas and blocks workspace access", async () => {
   expect(attempts).toBe(1);
 });
 
-it("hides cached capacity when a server probe becomes offline", async () => {
+it("shows independent connection states for a shared root and hides offline cached capacity", async () => {
   const offlineError: ClientError = {
     kind: "api",
     httpStatus: 503,
@@ -175,19 +176,27 @@ it("hides cached capacity when a server probe becomes offline", async () => {
   };
   window.__WELL_BRIDGE__ = { invoke: async <T,>(command: string, args?: Record<string, unknown>) => {
     if (command === "normalize_server_url") return String(args?.input) as T;
-    if (command === "probe_server") throw offlineError;
+    if (command === "probe_server") {
+      if ((args?.connection as ConnectionInput).password === "online-token") return snapshot(OLD_ID) as T;
+      throw offlineError;
+    }
     throw new Error(`unexpected command: ${command}`);
   } };
   const saved = await saveServer({ name: "Offline", baseUrl: "http://offline.test", password: "secret", rememberPassword: true });
+  const online = await saveServer({ name: "Online", baseUrl: "http://offline.test", password: "online-token", rememberPassword: true });
+  const offline = bindRemoteIdentity(saved.server.id, OLD_ID);
+  bindRemoteIdentity(online.server.id, OLD_ID);
   const cached = snapshot(OLD_ID);
   cached.service.capacity = { concurrency: 7, using: 3, queuing: 5 };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(keys.probe(saved.server.id, saved.server.updated_at), cached);
+  client.setQueryData(keys.probe(offline.id, offline.updated_at), cached);
 
-  const view = renderPage(client);
+  renderPage(client);
 
   expect(await screen.findByText("离线")).toBeInTheDocument();
-  const capacity = view.container.querySelector(".server-capacity");
+  expect(await screen.findByText("在线")).toHaveClass("status-ok");
+  const row = screen.getByRole("heading", { name: "Offline" }).closest("article")!;
+  const capacity = row.querySelector(".server-capacity");
   expect(capacity).toHaveTextContent("-");
   expect(capacity).not.toHaveTextContent("3/7");
   expect(capacity).not.toHaveTextContent("5");
