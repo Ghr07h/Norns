@@ -47,7 +47,7 @@ func TestMarkdownViewsPreserveProjectionAndPublish(t *testing.T) {
 			if strings.Join(sections, ",") != strings.Join(tc.sections, ",") {
 				t.Fatalf("wrong top-level headings: %v", sections)
 			}
-			if strings.Contains(string(content), "meta") || (tc.name == "Trace" && strings.Contains(string(content), "task_purpose_relevant")) {
+			if strings.Contains(string(content), "**Meta**") || (tc.name == "Trace" && strings.Contains(string(content), "task_purpose_relevant")) {
 				t.Fatal("Markdown exposed fields omitted from the projection")
 			}
 			for _, want := range []string{"### Task-Init Cognitions", " - Inspect", " - Finding", " - User hint", "Check the original evidence", "Shared context", "Evidence found", "| duration_seconds ", "**Content**", "- **Origin:** `user`"} {
@@ -91,7 +91,7 @@ func TestMarkdownProseAndTableEscaping(t *testing.T) {
 		Running: []traceRunningProjection{{runningProjection: runningProjection{ID: "exp_one", Title: "a | b `c`\nnext", DurationSeconds: 12}, ExplorerID: "worker`|<b>"}},
 	}
 	view.Related = graphProjection{
-		Cognitions:   []cognitionProjection{{ID: "cog_one", Content: "Cognition text", OriginRef: &expID}},
+		Cognitions:   []cognitionProjection{{ID: "cog_one", Content: "Cognition text", OriginRef: &expID, Meta: map[string]string{"type": "theorem", "```\n## Fake section": "```\n<script>alert(1)</script>"}}},
 		Explorations: []explorationProjection{{ID: expID, Content: "Exploration text", Status: "todo", Sources: []string{"cog_root"}}},
 	}
 	all := loaded{
@@ -107,6 +107,9 @@ func TestMarkdownProseAndTableEscaping(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := rendered.String()
+	if !strings.Contains(html, `class="language-json"`) || !strings.Contains(html, "theorem") {
+		t.Fatalf("Markdown omitted metadata: %s", html)
+	}
 	if strings.Count(html, "<h1>") != 1 || strings.Count(html, "<h2>") != 7 || strings.Count(html, "<h3>") != 3 || strings.Count(html, "<h4>") != 1 || strings.Contains(html, "<script>") || strings.Contains(html, "<b>") {
 		t.Fatalf("entity text broke the document structure:\n%s\n%s", content, html)
 	}

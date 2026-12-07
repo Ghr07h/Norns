@@ -29,11 +29,12 @@ type taskProjection struct {
 	ClosedAt      *string `json:"closed_at,omitempty" yaml:"closed_at,omitempty"`
 }
 type cognitionProjection struct {
-	ID                  string  `json:"id" yaml:"id"`
-	Content             string  `json:"content" yaml:"content"`
-	CreatedAt           string  `json:"created_at" yaml:"created_at"`
-	OriginRef           *string `json:"origin_ref,omitempty" yaml:"origin_ref,omitempty"`
-	TaskPurposeRelevant *bool   `json:"task_purpose_relevant,omitempty" yaml:"task_purpose_relevant,omitempty"`
+	ID                  string            `json:"id" yaml:"id"`
+	Content             string            `json:"content" yaml:"content"`
+	CreatedAt           string            `json:"created_at" yaml:"created_at"`
+	OriginRef           *string           `json:"origin_ref,omitempty" yaml:"origin_ref,omitempty"`
+	TaskPurposeRelevant *bool             `json:"task_purpose_relevant,omitempty" yaml:"task_purpose_relevant,omitempty"`
+	Meta                map[string]string `json:"meta,omitempty" yaml:"meta,omitempty"`
 }
 type globalProjection struct {
 	ID        string `json:"id" yaml:"id"`
@@ -552,7 +553,7 @@ func projectRunning(e domain.Exploration, generated time.Time) runningProjection
 	return runningProjection{e.ID, e.Title, duration}
 }
 func projectCognition(c domain.Cognition) cognitionProjection {
-	return cognitionProjection{ID: c.ID, Content: c.Content, CreatedAt: c.CreatedAt, OriginRef: c.OriginRef}
+	return cognitionProjection{ID: c.ID, Content: c.Content, CreatedAt: c.CreatedAt, OriginRef: c.OriginRef, Meta: c.Meta}
 }
 func projectExploration(e domain.Exploration, hints []globalProjection) explorationProjection {
 	return explorationProjection{ID: e.ID, Content: e.Content, RetryOf: e.RetryOf, Status: e.Status, Outcome: e.Outcome, OutcomeReason: e.OutcomeReason, Sources: e.Sources, Hints: hints, FinishedAt: e.FinishedAt}

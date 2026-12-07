@@ -193,7 +193,7 @@ norns extension list
 - View 输出结构特性
   - Status View 为覆盖 Workspace 当前完整视图；选择历史 Task 只改变 Task 上下文，不回退到历史快照。
   - Trace 收录目标探索、所需来源祖先、完整 retry 链、父任务 Purpose 相关认知和全局用户认知。其 `parent_task.purpose` 只提供原始父任务上下文，不要求完成整个父任务；类似的，其 `running_explorations` 还会列出父任务中子图外的并行探索，只用于了解并行工作，不扩大本次职责。
-  - Status/Trace View 中的 Graph 字段为有向无环二部图。Status/Trace View 中的 Cog 分布如下：Task-init 与派生认知放在 `graph.cognitions`（Trace 为 `related_subgraph.cognitions`）；全局用户认知独立放在同级 `global_hints`，探索用户认知只放在所属 Exp 的非空 `hints`。认知的 `origin_ref` 为 Task ID 时是初始断言，为 Exp ID 时是派生认知。认知的 `meta` 字段是领域可选自定义的元信息字段，Status / Trace 都不输出 `meta`，需要时使用 `cognition get` 获取完整信息获取。
+  - Status/Trace View 中的 Graph 字段为有向无环二部图。Status/Trace View 中的 Cog 分布如下：Task-init 与派生认知放在 `graph.cognitions`（Trace 为 `related_subgraph.cognitions`）；全局用户认知独立放在同级 `global_hints`，探索用户认知只放在所属 Exp 的非空 `hints`。认知的 `origin_ref` 为 Task ID 时是初始断言，为 Exp ID 时是派生认知。认知的 `meta` 字段是领域可选自定义的元信息字段，Status 的 `graph.cognitions` 与 Trace 的 `related_subgraph.cognitions` 显示非空 `meta`，空对象省略；全局用户认知和探索用户提示的精简投影仍不显示 `meta`，需要时使用 `cognition get` 获取完整信息。
   - Status View 的 `recent_top10_derived_cognitions` 字段记录近 30 分钟内最多 10 条的派生认知 ID，作为近期发现的 Top10 （时间倒序）参考，不代表价值排名、未处理状态或必须继续探索的方向。字段内容为空时此字段不输出。
   - Status/Trace View 无论大小都会将完整内容写入 `.norns/view/`。UTF-8 编码后的正文不超过 6 KiB 时直接完整内容；超过则返回 view 文件路径，`data` 包含 `path`、`format`、`size_bytes` 和 `note`。必须读取 `data.path` 的完整文件后再决策或执行，不把文件引用当成完整 View。
 

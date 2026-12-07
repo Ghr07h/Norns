@@ -130,7 +130,7 @@ YAML 中 Exploration 的 `sources` 使用单行 flow sequence，例如 `sources:
 - 两种用户认知列表的对象均只有 `id`、`content`、`created_at`；空 `global_hints` 保留为 `[]`，空 Exploration `hints` 省略。
 - `sources` 始终保留原 Cog ID；引用图外或嵌入认知时不复制节点，不替换成所属 Exp ID。
 - 全部认知仍是共享协议事实；特殊投影位置不代表内容已被系统验证。
-- Status / Trace 的图内认知、global_hints 和 Exp.hints 均不输出 `meta`，保持既有精简投影。
+- Status 的 graph.cognitions 与 Trace 的 related_subgraph.cognitions 输出非空 `meta` 字符串字典，空对象省略；global_hints 和 Exp.hints 继续不输出 `meta`。
 
 Visual View 是自包含 HTML：
 
@@ -395,7 +395,7 @@ Graph 不输出正文、时间、meta 或 retry 关系，空集合在代码块�
 
 Status / Trace 章节先在 `### Task-Init Cognitions` 下以 `#### id - title` 保留逻辑投影中的所有 Task-init Cog，非空时才输出该子节。随后按创建时间和 ID 稳定排序展开 Exploration，标题为 `### exp id - title`。Exp 的元数据（含有序 sources、状态、已有的 retry / outcome / finished_at 及补充的 created_at）为一个无序列表，之后显示 **Content** 和引用正文。用一次遍历将原投影图内的派生认知按 origin_ref 分组，逐个在来源 Exp 下输出 `#### cog id - title`、元数据列表及 **Content** 正文，之后以相同形式输出该 Exp 的全部用户提示。两组各自保持认知创建顺序；认知元数据增加 origin 标签以区分 exploration 与 user，Trace 仍不输出 task_purpose_relevant。
 
-Global_hints 保留独立顶级章节，认知同样补充标题并将元数据放在正文之前。Todo_explorations、Running_explorations 使用表格，空时保留表头和分隔行；Trace 的 Running 表保留 explorer_id。Recent_top10_derived_cognitions 从同一快照按已有 ID 顺序解析为 id、title、created_at 三列表格，无记录时省略；YAML / JSON 的近期 ID 列表不改变。其他空列表使用 `[]`；meta 不输出。
+Global_hints 保留独立顶级章节，认知同样补充标题并将元数据放在正文之前。Todo_explorations、Running_explorations 使用表格，空时保留表头和分隔行；Trace 的 Running 表保留 explorer_id。Recent_top10_derived_cognitions 从同一快照按已有 ID 顺序解析为 id、title、created_at 三列表格，无记录时省略；YAML / JSON 的近期 ID 列表不改变。其他空列表使用 `[]`；详细图内认知的非空 meta 在正文之前以格式化 JSON 代码块展示，空 meta 省略。紧凑 Graph 索引、Global_hints 和用户提示不展示 meta。
 
 正文按文本转义 Markdown 标题、代码围栏、HTML 等符号，保留段落和换行；表格值中的竖线转义、换行归为空格，行内代码按内容选择足够长的反引号定界符，避免输入内容改变文档结构。
 

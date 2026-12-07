@@ -85,7 +85,7 @@ color: blue
 - `cognition.add` 提供可选参数 `meta` 用于记录额外的认知的元信息，如 `--meta '{"type":"theorem","scope":"geometry"}'`。
 - 相关的需要记录的内容在领域增强角色中可选的要求。如未提供此要求，创建 Cognition 时不得擅自传入 `meta` 参数。
 - `meta` 参数不能替代 Cognition 的 `content` 字段中涉及的证据或其他支撑数据，仅作为领域可选的额外标记体系。
-- Status / Trace 不输出 Cognition 的 `meta` 字段，需要时使用 `cognition.get` 查看。
+- Status 的 `graph.cognitions` 与 Trace 的 `related_subgraph.cognitions` 输出 Cognition 的非空 `meta`，空对象省略；全局用户认知和探索用户提示不输出该字段，需要时使用 `cognition.get` 查看。
 
 ## 输入行为
 

@@ -286,7 +286,7 @@ Status / Trace 可使用 YAML（默认）、JSON 或 Markdown 表示同一逻辑
 - `## Task` 首先用引用段落记录 Task ID，然后显示加粗的 Purpose 标题和引用正文；无单个 Task 时，Tasks 中的每个 Task 使用相同形式。
 - Status / Trace 章节内，先将已收录的 Task-init Cognition 放入 `### Task-Init Cognitions`，逐条以 `#### cog id - title` 展开；没有此类认知时省略该子节。随后按创建顺序逐个显示 `### exp id - title`，先列元数据无序列表，再显示加粗的 Content 标题和引用正文。
 - 每个 Exp 下面，先将逻辑投影已收录的派生认知以 `#### cog id - title` 展开，再以同样形式显示该 Exp 的用户提示；两组各自保留创建顺序。认知先列正文之外的元数据，再显示 Content 标题和引用正文，使用 origin 区分探索发现与用户提示。不得为排版而补入 Trace 原未收录的派生产出或祖先之外的探索。
-- Markdown 可从同一生成快照补充认知 / 探索标题、来源类别及探索创建时间，供标题和元数据展示；不增加 meta。全局用户认知继续独立放在 Global_hints，探索用户提示继续只在所属 Exp 下出现。
+- Markdown 可从同一生成快照补充认知 / 探索标题、来源类别及探索创建时间，供标题和元数据展示；图内认知的非空 `meta` 在正文之前以格式化 JSON 代码块展示，空对象省略，不从快照额外补入图外认知的 `meta`。全局用户认知继续独立放在 Global_hints，探索用户提示继续只在所属 Exp 下出现。
 - Todo_explorations、Running_explorations、Recent_top10_derived_cognitions 都使用 Markdown 表格。近期派生认知保留原选取范围和倒序，列为 id、title、created_at；此标题和时间补充仅用于 Markdown，YAML / JSON 仍使用原 ID 列表。空 Todo / Running 输出只有表头的空表，近期摘要为空时继续省略。其他空集合明确表示为空。
 
 Markdown 是阅读表示，不要求能逆向还原为 YAML。
@@ -330,14 +330,14 @@ Status View 的顶级结构按以下顺序包含：
 Status View 使用以下精简投影：
 
 - Task：`id`、`purpose`，以及非空的 `outcome`、`outcome_reason` 和 `closed_at`。
-- 图内 Cognition：`id`、`content`、`origin_ref`、条件性的 `task_purpose_relevant` 和 `created_at`；只包含 Task-init 断言认知与 Explorer 派生认知，不输出 `origin`。前者的 `origin_ref` 为 Task ID，后者为 Exploration ID。
+- 图内 Cognition：`id`、`content`、`origin_ref`、条件性的 `task_purpose_relevant`、`created_at` 和非空的 `meta`；只包含 Task-init 断言认知与 Explorer 派生认知，不输出 `origin`。前者的 `origin_ref` 为 Task ID，后者为 Exploration ID。
 - Exploration：`id`、`content`、非空的 `retry_of`、`status`、非空的结果字段、`sources`、非空的 `hints` 和非空的 `finished_at`；不输出执行字段或 output 镜像。
 - Workspace 全局用户 Cognition：在 `global_hints` 中输出 `id`、`content` 和 `created_at`；无论选择哪个 Task，均包含全部全局用户认知。
 - Exploration 用户 Cognition：在所属 Exploration 的 `hints` 中输出 `id`、`content` 和 `created_at`，不在其他认知列表重复出现。
 
 结构化 View 不得输出值为 false 的 `task_purpose_relevant`。存在单个 View Task 时，只为图内属于该 Task 且存储值为 true 的 Cognition 输出该字段；返回全部 Task 时，为图内所有存储值为 true 的 Cognition 输出该字段。用户认知的精简投影不输出该标记，其存储值及 Trace 收录语义仍然有效。`global_hints`、`graph.cognitions` 和 `graph.explorations` 没有记录时仍须输出空列表。
 
-Status / Trace 的全部认知精简投影均不输出 `meta`，包括图内认知、`global_hints` 与 Exploration.hints。
+Status 的 `graph.cognitions` 与 Trace 的 `related_subgraph.cognitions` 必须输出图内 Cognition 的非空 `meta`，保持键和值均为字符串的对象；空对象必须省略。该规则同样适用于 YAML、JSON 及 Markdown 的详细认知节点，不改变图的收录范围。`global_hints` 与 Exploration 的 `hints` 继续使用三字段精简投影，不输出 `meta`。
 
 #### 3.7.2 Trace View
 

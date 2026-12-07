@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -175,11 +176,22 @@ func (context markdownContext) cognition(out *strings.Builder, node *yaml.Node, 
 	id := markdownField(node, "id").Value
 	cognition := context.cognitions[id]
 	markdownEntityHeading(out, level, id, cognition.Title)
-	metadata := markdownWithout(node, "id", "content")
+	metadata := markdownWithout(node, "id", "content", "meta")
 	if cognition.Origin != "" {
 		markdownAppend(metadata, "origin", cognition.Origin)
 	}
 	markdownMetadata(out, metadata)
+	meta := markdownField(node, "meta")
+	if meta.Kind == yaml.MappingNode && len(meta.Content) > 0 {
+		values := map[string]string{}
+		for i := 0; i < len(meta.Content); i += 2 {
+			values[meta.Content[i].Value] = meta.Content[i+1].Value
+		}
+		// A string dictionary always encodes; JSON escapes embedded newlines so
+		// metadata cannot introduce a closing fence or change the View layout.
+		encoded, _ := json.MarshalIndent(values, "", "  ")
+		fmt.Fprintf(out, "**Meta**\n\n```json\n%s\n```\n\n", encoded)
+	}
 	out.WriteString("**Content**\n\n")
 	markdownProse(out, markdownField(node, "content").Value)
 }

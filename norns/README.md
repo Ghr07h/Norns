@@ -192,7 +192,7 @@ norns cognition add \
   --meta '{"type":"theorem","scope":"geometry"}'
 ~~~
 
-Status / Trace 不输出 meta；非空 meta 在 Visual 的 Cog 节点详情中以格式化 JSON 代码块显示。`cognition get` 返回完整认知实体，包括非空 meta、title、content、origin、origin_ref、task_purpose_relevant 和 created_at；为空的 task_id、meta 省略。可查询任意来源及历史 Task 的认知，不要求存在 open Task。
+Status 的 `graph.cognitions` 与 Trace 的 `related_subgraph.cognitions` 输出非空 meta，空对象省略；`global_hints` 和 Exploration 的 `hints` 不输出 meta。非空 meta 在 Visual 的 Cog 节点详情中以格式化 JSON 代码块显示。`cognition get` 返回完整认知实体，包括非空 meta、title、content、origin、origin_ref、task_purpose_relevant 和 created_at；为空的 task_id、meta 省略。可查询任意来源及历史 Task 的认知，不要求存在 open Task。
 
 全局 Cognition 不能设置 `--task-purpose-relevant`。Cognition 创建后不可修改或失效；新的 Cognition 可以补充或修正旧认知，但不会删除旧节点。
 
@@ -260,7 +260,7 @@ Task 初始认知只显示 ID 和标题，不追加 Task 来源箭头；摘要�
 
 `## Status` / `## Trace` 按创建顺序以 `### exp id - title` 展开探索，每个探索先显示元数据无序列表，再显示 **Content** 和引用正文。其下先按 `#### cog id - title` 显示已收录的派生认知，再以同样形式显示用户提示；每条认知同样先元数据、后正文，Origin 标识来源。Task 初始认知在该章节开头的 `### Task-Init Cognitions` 中以四级标题保留。全局用户认知仍在 `## Global_hints` 独立展示。
 
-Todo_explorations、Running_explorations、Recent_top10_derived_cognitions 均使用表格；近期认知表为 id、title、created_at 三列，保留原最近 30 分钟内最多 10 条的倒序。空 todo / running 保留空表，空近期摘要仍省略。Markdown 从同一快照补充标题、来源类别和探索创建时间，节点范围与 YAML / JSON 一致；YAML / JSON 结构不变，meta 不输出。
+Todo_explorations、Running_explorations、Recent_top10_derived_cognitions 均使用表格；近期认知表为 id、title、created_at 三列，保留原最近 30 分钟内最多 10 条的倒序。空 todo / running 保留空表，空近期摘要仍省略。Markdown 从同一快照补充标题、来源类别和探索创建时间，节点范围与 YAML / JSON 一致；YAML / JSON 和 Markdown 详细图内认知均保留非空 meta，Markdown 在正文之前以格式化 JSON 代码块展示；空 meta 省略。紧凑 Graph 索引、全局用户认知和探索用户提示不展示 meta。
 
 ~~~sh
 norns view status --md
