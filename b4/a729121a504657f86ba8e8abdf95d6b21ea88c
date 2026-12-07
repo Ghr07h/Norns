@@ -1,0 +1,16 @@
+nornsd/internal/plugin/cc/generator.go
+  h_32bccb164adb56 148
+plugin/cc/runtime_prompt.md
+  h_32bccb164adb56 1-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b4a729121a504657f86ba8e8abdf95d6b21ea88c",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
