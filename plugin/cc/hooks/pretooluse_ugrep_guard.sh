@@ -13,6 +13,10 @@ esac
 # Do not eval the inspected command. The awk program decodes the two JSON
 # strings it needs, lexes shell words and operators, and emits a deny decision.
 # Any malformed input or internal parsing error exits silently (fail open).
+# Scan bytes to avoid multibyte conversion errors when macOS awk applies
+# regex checks to individual UTF-8 bytes. Preserve the original command bytes.
+LC_ALL=C
+export LC_ALL
 exec awk '
 BEGIN {
     min_ranges = 2

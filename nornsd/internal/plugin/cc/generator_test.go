@@ -98,12 +98,34 @@ func TestPublishedUgrepGuard(t *testing.T) {
 	if err != nil {
 		t.Skip("sh is required to exercise the Claude Code hook")
 	}
+	// Exercise the hook independently of the parent process locale. On macOS,
+	// byte slices of UTF-8 text used to make awk fail its multibyte conversion.
+	if runtime.GOOS == "darwin" {
+		t.Setenv("LC_ALL", "en_US.UTF-8")
+	} else {
+		t.Setenv("LC_ALL", "C.UTF-8")
+	}
 
 	tests := []struct {
 		name    string
 		payload any
 		deny    bool
 	}{
+		{
+			name: "UTF-8 Python heredoc",
+			payload: map[string]any{
+				"tool_name": "Bash",
+				"tool_input": map[string]any{"command": "python3 - <<'PY'\ncheck = r'''(() => {\n  const thought = '思考中';\n  const planning = '正在思考规划中';\n})()'''\nPY"},
+			},
+		},
+		{
+			name: "UTF-8 bounded repeats",
+			payload: map[string]any{
+				"tool_name":  "Bash",
+				"tool_input": map[string]any{"command": `grep -E '思考.{0,20}规划.{0,20}' input.txt`},
+			},
+			deny: true,
+		},
 		{
 			name: "c-03 bounded repeats",
 			payload: map[string]any{
