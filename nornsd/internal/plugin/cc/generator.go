@@ -145,7 +145,7 @@ func Publish(subjectPath, runtimeID string, c *config.Config) (string, string, s
 	if allowHuman {
 		humanInstruction = "允许在遇到会实质改变结论且无法通过 Exploration 解决的阻塞问题时向人类提问并等待反馈。"
 	}
-	runtimeConfig := fmt.Sprintf("- 新建 Task 时执行 `norns task open ... --concurrency %d`，并以 %d 作为额定 Exploration 并发数。\n- Exploration 超时问询周期为 %d 秒；按“任务超时与取消”中的规则处理 `duration_seconds` 达到阈值及其整数倍的 running Exploration。\n- %s", maxConcurrent, maxConcurrent, explorationTimeoutSeconds, humanInstruction)
+	runtimeConfig := fmt.Sprintf("- 新建 Task 时执行 `norns task open ... --concurrency %d`，并以 %d 作为额定 Exploration 并发数。\n- Exploration 超时问询周期为 %d 秒；按 \"探索超时场景\" 中的规则处理 `duration_seconds` 达到阈值及其整数倍的 running Exploration\n- %s", maxConcurrent, maxConcurrent, explorationTimeoutSeconds, humanInstruction)
 	if err = rewriteMainAgent(filepath.Join(stage, "agents", mainFile), agentIDs, runtimeConfig); err != nil {
 		return "", "", "", err
 	}
