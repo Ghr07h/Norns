@@ -1,0 +1,28 @@
+documents/design/well.md
+  h_32bccb164adb56 50
+well/src/api/queries.ts
+  h_32bccb164adb56 8,36
+well/src/components/common/StatusBadge.test.tsx
+  h_32bccb164adb56 10,15,23
+well/src/components/common/StatusBadge.tsx
+  h_32bccb164adb56 16-17
+well/src/i18n/en.ts
+  h_32bccb164adb56 7
+well/src/i18n/zh.ts
+  h_32bccb164adb56 7
+well/src/routes/servers/ServerCard.tsx
+  h_32bccb164adb56 30
+well/src/routes/servers/ServersPage.test.tsx
+  h_32bccb164adb56 88,95,101,103-104,168,179-182,186-188,192,194,197-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0d8617f78d61ef0afa9bf314de2888ef32c5bc48",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
