@@ -1,6 +1,6 @@
 [package]
 name = "well"
-version = "0.3.3"
+version = "0.3.4"
 description = "Desktop client for nornsd"
 authors = ["Norns"]
 edition = "2021"

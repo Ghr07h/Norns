@@ -1,12 +1,12 @@
 {
   "protocol": 3,
   "norns": {
-    "version": "0.3.3",
+    "version": "0.3.4",
     "support_protocol": 3,
     "database_schema": 13
   },
   "nornsd": {
-    "version": "0.3.3",
+    "version": "0.3.4",
     "support_protocol": 3,
     "database_schema": 6,
     "api_schema": 8,
@@ -16,7 +16,7 @@
     }
   },
   "well": {
-    "version": "0.3.3",
+    "version": "0.3.4",
     "support_api_schema": 8
   }
 }

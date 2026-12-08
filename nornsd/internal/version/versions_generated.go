@@ -1,7 +1,7 @@
 package version
 
 const (
-	ProductVersion     = "0.3.3"
+	ProductVersion     = "0.3.4"
 	DatabaseSchema     = 6
 	APISchema          = 8
 	AgentConfigVersion = 5
