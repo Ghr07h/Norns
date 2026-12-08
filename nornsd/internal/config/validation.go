@@ -28,6 +28,11 @@ func validateOverride(c Config) error {
 	if c.Has("AGENT_TYPE") && c.AgentType != "cc" {
 		return fmt.Errorf("AGENT_TYPE must be cc")
 	}
+	if c.Has("AGENT_LLM_COMPACT_WINDOW") {
+		if _, err := normalizeCompactWindow(c.LLMCompactWindow); err != nil {
+			return err
+		}
+	}
 	if err := validateReuseResources(c); err != nil {
 		return err
 	}

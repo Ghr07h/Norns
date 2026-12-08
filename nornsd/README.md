@@ -43,6 +43,7 @@ nornsd server --configs ./nornsd.yaml
 - `AGENT_TYPE`：默认 cc，当前只实现 cc。
 - `AGENT_EXEC`：可执行文件绝对路径与固定 argv 数组；省略或设为 `[]` 时从 PATH 查找 claude。Runtime 覆盖传入 `[]` 可恢复此默认命令，省略则继承模板。
 - `AGENT_LLM_URL` / `AGENT_LLM_KEY` / `AGENT_LLM_MODEL`：必填；`AGENT_LLM_FAST_MODEL` 留空使用主模型。
+- `AGENT_LLM_COMPACT_WINDOW`：自动压缩上下文的 token 窗口，使用正整数字符串，例如 `"190000"`；省略、空字符串或纯空白字符串时默认 `190000`。cc 中写入 `settings.json` 的 `env.CLAUDE_CODE_AUTO_COMPACT_WINDOW`，支持 Runtime 配置覆盖；覆盖为空字符串可恢复默认值。
 - `AGENT_NORNS_ENABLE`：默认 false；探索并发 `AGENT_NORNS_MAX_CONCURRENT_EXPLORATIONS` 默认 3，问询周期 `AGENT_NORNS_EXPLORATION_TIMEOUT_SECONDS` 默认 1200 秒，`AGENT_NORNS_ALLOW_HUMAN_INTERVENTION` 默认 false。
 
 配置中的非空路径必须绝对，可选资源目录可以留空。YAML 拒绝未知字段、重复键、null 字段、错误类型和多文档。

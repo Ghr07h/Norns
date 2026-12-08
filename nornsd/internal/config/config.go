@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -27,6 +28,7 @@ type Config struct {
 	LLMKey                         string   `yaml:"AGENT_LLM_KEY" json:"AGENT_LLM_KEY"`
 	LLMModel                       string   `yaml:"AGENT_LLM_MODEL" json:"AGENT_LLM_MODEL"`
 	LLMFastModel                   string   `yaml:"AGENT_LLM_FAST_MODEL" json:"AGENT_LLM_FAST_MODEL"`
+	LLMCompactWindow               string   `yaml:"AGENT_LLM_COMPACT_WINDOW" json:"AGENT_LLM_COMPACT_WINDOW"`
 	NornsEnable                    bool     `yaml:"AGENT_NORNS_ENABLE" json:"AGENT_NORNS_ENABLE"`
 	NornsServerHost                string   `yaml:"SERVICE_HOST" json:"SERVICE_HOST,omitempty"`
 	NornsServerPort                int      `yaml:"SERVICE_PORT" json:"SERVICE_PORT,omitempty"`
@@ -131,6 +133,9 @@ func Merge(base, override Config) Config {
 	if has("AGENT_LLM_FAST_MODEL", override.LLMFastModel != "") {
 		base.LLMFastModel = override.LLMFastModel
 	}
+	if has("AGENT_LLM_COMPACT_WINDOW", override.LLMCompactWindow != "") {
+		base.LLMCompactWindow = override.LLMCompactWindow
+	}
 	if has("AGENT_NORNS_ENABLE", override.NornsEnable) {
 		base.NornsEnable = override.NornsEnable
 	}
@@ -230,6 +235,11 @@ func normalize(out Config) (Config, error) {
 	if out.LLMFastModel == "" {
 		out.LLMFastModel = out.LLMModel
 	}
+	compactWindow, err := normalizeCompactWindow(out.LLMCompactWindow)
+	if err != nil {
+		return out, err
+	}
+	out.LLMCompactWindow = compactWindow
 	if out.present["SERVICE_HOST"] && strings.TrimSpace(out.NornsServerHost) == "" {
 		return out, fmt.Errorf("SERVICE_HOST must not be empty")
 	}
@@ -296,6 +306,18 @@ func normalize(out Config) (Config, error) {
 	return out, nil
 }
 
+func normalizeCompactWindow(value string) (string, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "190000", nil
+	}
+	window, err := strconv.Atoi(value)
+	if err != nil || window < 1 {
+		return "", fmt.Errorf("AGENT_LLM_COMPACT_WINDOW must be a positive integer string or empty")
+	}
+	return strconv.Itoa(window), nil
+}
+
 func Settings(agent string, c Config) (map[string]any, error) {
 	if agent != "cc" {
 		return nil, fmt.Errorf("settings generation is not implemented for agent %q", agent)
@@ -316,14 +338,19 @@ func Settings(agent string, c Config) (map[string]any, error) {
 	if fastModel == "" {
 		fastModel = c.LLMModel
 	}
+	compactWindow, err := normalizeCompactWindow(c.LLMCompactWindow)
+	if err != nil {
+		return nil, err
+	}
 	for key, value := range map[string]string{
-		"ANTHROPIC_BASE_URL":             c.LLMURL,
-		"ANTHROPIC_AUTH_TOKEN":           c.LLMKey,
-		"ANTHROPIC_MODEL":                c.LLMModel,
-		"ANTHROPIC_SMALL_FAST_MODEL":     fastModel,
-		"ANTHROPIC_DEFAULT_OPUS_MODEL":   c.LLMModel,
-		"ANTHROPIC_DEFAULT_SONNET_MODEL": c.LLMModel,
-		"ANTHROPIC_DEFAULT_HAIKU_MODEL":  c.LLMModel,
+		"ANTHROPIC_BASE_URL":              c.LLMURL,
+		"ANTHROPIC_AUTH_TOKEN":            c.LLMKey,
+		"ANTHROPIC_MODEL":                 c.LLMModel,
+		"ANTHROPIC_SMALL_FAST_MODEL":      fastModel,
+		"ANTHROPIC_DEFAULT_OPUS_MODEL":    c.LLMModel,
+		"ANTHROPIC_DEFAULT_SONNET_MODEL":  c.LLMModel,
+		"ANTHROPIC_DEFAULT_HAIKU_MODEL":   c.LLMModel,
+		"CLAUDE_CODE_AUTO_COMPACT_WINDOW": compactWindow,
 	} {
 		env[key] = value
 	}

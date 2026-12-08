@@ -46,15 +46,18 @@ func TestSettingsUsesEmbeddedTemplateAndInjectsRuntimeValues(t *testing.T) {
 		t.Fatal("settings env is not an object")
 	}
 	for key, want := range map[string]any{
-		"ANTHROPIC_BASE_URL":             "https://example.test/v1",
-		"ANTHROPIC_AUTH_TOKEN":           `secret-\"value`,
-		"ANTHROPIC_MODEL":                "primary-model",
-		"ANTHROPIC_SMALL_FAST_MODEL":     "fast-model",
-		"CLAUDE_CODE_DISABLE_1M_CONTEXT": "1",
+		"ANTHROPIC_BASE_URL":              "https://example.test/v1",
+		"ANTHROPIC_AUTH_TOKEN":            `secret-\"value`,
+		"ANTHROPIC_MODEL":                 "primary-model",
+		"ANTHROPIC_SMALL_FAST_MODEL":      "fast-model",
+		"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "190000",
 	} {
 		if got := env[key]; got != want {
 			t.Fatalf("%s = %#v, want %#v", key, got, want)
 		}
+	}
+	if _, exists := env["CLAUDE_CODE_DISABLE_1M_CONTEXT"]; exists {
+		t.Fatal("settings unexpectedly disable 1M context")
 	}
 	if _, ok = settings["skillOverrides"].(map[string]any); !ok {
 		t.Fatal("settings template did not provide skillOverrides")
