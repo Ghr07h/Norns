@@ -1,0 +1,24 @@
+nornsd/README.md
+  h_32bccb164adb56 46
+nornsd/configs/nornsd/nornsd.example.yaml
+  h_32bccb164adb56 39-42
+nornsd/internal/config/compact_window_test.go
+  h_32bccb164adb56 1-111
+nornsd/internal/config/config.go
+  h_32bccb164adb56 14,31,136-138,238-242,309-320,341-344,346-353
+nornsd/internal/config/config_test.go
+  h_32bccb164adb56 49-53,59-61
+nornsd/internal/config/validation.go
+  h_32bccb164adb56 31-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b785a10028fb1dcb0e01ffd0d1e097f92e1c97c6",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
