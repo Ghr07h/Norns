@@ -432,7 +432,7 @@ def main() -> int:
     models = parse_models()
     WORKSPACE.mkdir(parents=True, exist_ok=True)
 
-    initial = _env_float_or("BENCHMARK_INITIAL_LIMIT_MINUTES", 30.0)
+    initial = _env_float_or("BENCHMARK_INITIAL_LIMIT_MINUTES", 25.0)
     retry = _env_float_or("BENCHMARK_RETRY_LIMIT_MINUTES", 40.0)
     health_wait = _env_float_or("ENTRYPOINT_HEALTH_WAIT", 180.0)
     stop_wait = _env_float_or("ENTRYPOINT_STOP_WAIT", 45.0)

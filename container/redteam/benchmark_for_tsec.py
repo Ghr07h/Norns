@@ -3,7 +3,7 @@
 
 The module contains both the reusable benchmark core and its executable policy. One
 long-lived nornsd binds one model and exposes three Runtime slots. Every unfinished
-challenge gets 30 minutes on its first round and 40 minutes on every later round,
+challenge gets 25 minutes on its first round and 40 minutes on every later round,
 keeping FIFO order without increasing retry budgets. Once all remaining challenges
 are running, with no more unfinished than Runtime slots and none awaiting dispatch,
 single-challenge timeouts are disabled. Spare tail-phase slots start fresh Subjects
@@ -115,7 +115,7 @@ class Config:
     container_ready_interval = _env_float("BENCHMARK_CONTAINER_READY_INTERVAL", 3.0)
     # FIFO round scheduler tuning.
     concurrency = 3
-    initial_limit_minutes = _env_float("BENCHMARK_INITIAL_LIMIT_MINUTES", 30.0)
+    initial_limit_minutes = _env_float("BENCHMARK_INITIAL_LIMIT_MINUTES", 25.0)
     retry_limit_minutes = _env_float("BENCHMARK_RETRY_LIMIT_MINUTES", 40.0)
     subject_map_dir = os.environ.get("BENCHMARK_SUBJECT_MAP_DIR", "/workspace")
 

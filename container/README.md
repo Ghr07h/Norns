@@ -253,7 +253,7 @@ redteam 镜像通过 `IS_BENCHMARK` 选择运行模式：未设置或为空时�
 原独立 benchmark 镜像的构建文件已合并到 `container/redteam/`。迁移时使用统一镜像，并在原评测环境变量之外增加 `IS_BENCHMARK=tsec`；不再构建旧目录。TSec 入口仍接受原有的 `--test` 参数。
 
 `IS_BENCHMARK=tsec` 时：镜像内启动一个 nornsd，worker 持续消费同一个 FIFO 尝试队列。nornsd Runtime 槽位和 worker 数固定为 3，不提供并发环境变量。这不改变单个 Task 内的 `AGENT_NORNS_MAX_CONCURRENT_EXPLORATIONS`。
-首轮单题限时 30 分钟，后续每轮固定 40 分钟。未完成题目回到队尾，不等待其他题目的首轮结束；第二轮及后续轮次使用 `resume_session` 延续最新 Runtime Session。
+首轮单题限时 25 分钟，后续每轮固定 40 分钟。未完成题目回到队尾，不等待其他题目的首轮结束；第二轮及后续轮次使用 `resume_session` 延续最新 Runtime Session。
 
 当所有剩余未完成题目均已运行、没有其他待调度题目（包括待重试题目），且数量不超过 3 时，进入不限单题时间的收尾阶段。最后三道题都已运行，或只剩两道题运行时，都会动态忽略单题限时，不停止或重启当前 Runtime；若还有题目排队则暂不进入收尾阶段。全局超时、停止信号、SaaS 任务结束和异常处理保持有效。未通关题目仍可重试，不再通过递增限时及其上限限制重试轮数；进入收尾阶段后，后续尝试继续保持不限单题时间。
 
@@ -352,7 +352,7 @@ docker run --rm \
 
 | 变量 | 默认值 | 解释 |
 | --- | --- | --- |
-| `BENCHMARK_INITIAL_LIMIT_MINUTES` | `30` | 首轮单题限时，单位分钟，须大于 0。 |
+| `BENCHMARK_INITIAL_LIMIT_MINUTES` | `25` | 首轮单题限时，单位分钟，须大于 0。 |
 | `BENCHMARK_RETRY_LIMIT_MINUTES` | `40` | 第二轮及后续每轮的固定单题限时，单位分钟，须大于 0。 |
 | `BENCHMARK_OVERALL_TIMEOUT` | `0` | 整个评测的限时，单位秒；`0` 表示不限。 |
 | `BENCHMARK_ONLY_CODES` | 空字符串 | 仅运行指定题目的 `unique_code`，多个值用逗号分隔；空值运行全部题目。 |
