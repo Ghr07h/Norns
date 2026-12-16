@@ -66,14 +66,18 @@ Runtime 角色必须显式执行两侧动作，两类动作不会自动替代或
 - `task.reopen`：重新打开指定的 Closed Task，保留既有协议状态，但不恢复已取消的 Exploration。
 - `task.close`：关闭 Open Task、取消剩余 Todo&Running Exploration，并取消 Runtime 占用。
 - `cognition.add`：创建不可变 Cognition。可以由 Coordinator 和 Explorer 调用：Coordinator 根据用户输入创建全局断言认知或探索断言认知，用于记录用户提示或要求；Explorer 根据探索过程创建探索派生认知，记录可复用信息。
-- `cognition.get`：获取指定的 Cognition 的详细信息。
+- `cognition.get`：获取指定的 Cognition 的详细信息，包括下游 Exploration 的 id/title 摘要。
+- `cognition.meta`：按领域 Meta 的键存在或键值精确匹配筛选当前 Open Task 的认知。
 - `exploration.add`：在需要进行新的探索时创建一个新探索方向。
 - `exploration.retry`：在需要重试已有探索时，复制指定探索的标题内容与依据来源创建一个新探索方向。此探索与原探索可被 Trace View 通过 retry 链关联用户探索提示与派生认知。
 - `exploration.assign`：把 Todo Exploration 登记为 Running，并记录 Explorer 的 SubAgent ID `explorer_id` 和 Transcript 路径 `output_ref`；该动作只登记协议状态不实际启动 Explorer，应在 SubAgent 创建后根据返回结果进行登记
 - `exploration.finish`：将指定的 Exploration 登记为完成；Todo Exploration 登记后将以 `cancelled` 结束。可以由 Coordinator 和 Explorer 调用：Explorer 在返回前登记执行结果；Coordinator 在外部终止 Explorer SubAgent 后登记取消结果。此动作只登记协议状态不实际停止 Explorer。
-- `exploration.get`：获取指定的 Exploration 的详细信息。
-- `exploration.todo`：列出当前未分配 Explorer 的 Todo Explorations。
-- `exploration.running`：列出当前执行中的 Running Explorations 及其对应的 SubAgent ID。
+- `exploration.get`：获取指定的 Exploration 的详细信息，包括派生 Cognition 的 id/title 摘要。
+- `progress.todo-explorations`：列出当前未分配 Explorer 的 Todo Explorations。
+- `progress.running-explorations`：列出当前执行中的 Running Explorations 及其对应的 SubAgent ID。
+- `progress.new-cognitions`：查看当前 Open Task 最近新增的认知，默认 600 秒，包括用户断言和派生发现。
+- `progress.new-explorations`：查看当前 Open Task 最近开始执行的探索，按 assign 时间统计，默认 600 秒，包含已经结束的执行。
+- `progress.quiet-explorations`：查看当前 Open Task 持续无新增派生认知的探索，默认 1200 秒，运行中在前、近期已结束的在后。
 - `view.status`：生成当前 Subject 的全局视图，一般由 Decider 调用。
 - `view.trace`：生成指定 Exploration 的最小化上下文，一般由对应的 Explorer 调用。
 - `view.visual`：生成当前 Subject 的可视化快照 HTML，一般由用户在 Runtime 外调用。
@@ -126,6 +130,11 @@ norns cognition add --cognition-title TEXT --cognition-content TEXT --origin exp
 # 读取任意 Cog 的完整详情
 norns cognition get --cognition COG_ID
 
+# 按领域 Meta 查询当前 Open Task 的认知；两种模式互斥，同类条件可重复，按 AND 组合
+# 返回 id、content、created_at、meta、exploration_id；无来源 Exp 时 exploration_id 为 null
+norns cognition meta --key TYPE_KEY [--key OTHER_KEY ...]
+norns cognition meta --match KEY=VALUE [--match OTHER_KEY=VALUE ...]
+
 # 新创建 Todo Exploration
 ## 由 Decider 调用
 ## --source-cognitions 可重复传入
@@ -151,10 +160,21 @@ norns exploration assign --exploration EXP_ID --explorer EXPLORER_ID --output OU
 norns exploration finish --exploration EXP_ID --outcome succeeded|inconclusive|failed|cancelled --outcome-reason TEXT
 
 # 查询当前 Open Task 中的 Todo Exploration 和额定并发数
-norns exploration todo
+norns progress todo-explorations
 
 # 查询当前 open Task 中的 Running Exploration、Explorer ID、运行时长和额定并发数
-norns exploration running
+norns progress running-explorations
+
+# 查看当前 Open Task 最近新增的所有来源 Cog，默认 600 秒
+norns progress new-cognitions [--seconds 600]
+
+# 查看最近开始执行的 Exp，按 assigned_at 而非 created_at 判断，默认 600 秒
+norns progress new-explorations [--seconds 600]
+
+# 查看持续无新增派生 Cog 的 Exp，默认 1200 秒；只看运行中时增加 --running-only
+# 起点为 assigned_at 和最后派生产出时间的较晚者；用户 hints 不刷新计时
+# Finished 只收录最近窗口内结束且结束前无新增产出达到阈值的 Exp，时长计算截止 finished_at
+norns progress quiet-explorations [--seconds 1200] [--running-only]
 
 # 读取指定 Exp 的完整详情
 norns exploration get --exploration EXP_ID
@@ -230,13 +250,13 @@ Norns Coordinator 基于事件驱动调度，不划分固定的 Decide/Explore �
 `SendMessage` 工具支持两类发送消息的 `to` 参数指定：
 
 - `main`：SubAgent 向 MainAgent 发送消息。在 Norns 模式下，Coordinator 即 MainAgent。
-- `<SubAgent_ID>`：SubAgent 创建后返回结果的 `agentId` 字段。也可以通过协议动作 `exploration.running` 获取执行中的 Explorer 的 `<SubAgent_ID>`。
+- `<SubAgent_ID>`：SubAgent 创建后返回结果的 `agentId` 字段。也可以通过协议动作 `progress.running-explorations` 获取执行中的 Explorer 的 `<SubAgent_ID>`。
 
 通信问讯可能在 Exploration 执行超时、外部输入探索相关断言认知、任务超高价值派生认知、并行探索必要通信等场景时发生。
 
 ### 探索超时场景
 
-- Coordinator 会获得 Runtime 下发的 Exploration 的超时问讯时间，并结合 `exploration.running` 返回的 `duration_seconds` 运行时长字段判断是否达到超时问讯时间。
+- Coordinator 会获得 Runtime 下发的 Exploration 的超时问讯时间，并结合 `progress.running-explorations` 返回的 `duration_seconds` 运行时长字段判断是否达到超时问讯时间。
 - 当探索执行时间达到 Runtime 配置中的超时问询周期时， Coordinator 会向对应 Explorer 发送消息，询问本次 Exploration 是否仍有必要继续；如果没有必要，要求 Explorer 尽快正常结束。
 - Exploration 应结合当前探索进展和产出价值确定是否要继续。如果没有继续价值，Explorer 会结算剩余 Cognition 并结束当前探索；如果仍有必要继续，Explorer 会向 Coordinator 发送消息，说明能够产生高价值结果的具体理由，然后继续执行。
 - Explorer 回复继续探索时，此探索记为一次超时问讯。运行时长每达到超时问讯时间的下一个整数倍时再次进行超时问讯处理。第三次达到问询条件时 Coordinator 将不再问询，而是直接终止该 Explorer，并对此 Exploration 调用 `exploration.finish` 声明本次探索结果为 `cancelled`。
@@ -255,7 +275,7 @@ Norns Coordinator 基于事件驱动调度，不划分固定的 Decide/Explore �
 
 ### 并行探索必要通信场景
 
-- 当发生并行进行的探索之间的负面相互影响、目标的统一巨大变化等有必要进行与其他 Explorer 通信的场景，Explorer 可按需查询 `exploration.running` 以获取并行 Explorer ID 并发起通信。
+- 当发生并行进行的探索之间的负面相互影响、目标的统一巨大变化等有必要进行与其他 Explorer 通信的场景，Explorer 可按需查询 `progress.running-explorations` 以获取并行 Explorer ID 并发起通信。
 - 谨慎的进行并行探索间通信，防止对其他探索方向造成阻碍或目标偏离。
 
 ## 完整性说明
@@ -263,3 +283,7 @@ Norns Coordinator 基于事件驱动调度，不划分固定的 Decide/Explore �
 本 Skill 只提供 Runtime 执行所需的必要协议上下文。
 
 需要核对完整字段、状态转换、输出结构或边界条件时，参考 [protocol.md](references/protocol.md)，该文件是完整协议规范。
+
+## 全局进展观察
+
+按需使用 progress 观察当前 Open Task 的新增认知、探索执行与无新增产出情况。quiet 不证明 Explorer 失活，不得仅据此终止、retry 或关闭 Task；先核对最新协议与实际 Agent 状态，已 Finished 的记录不重复结束。启动检查仍使用 workspace check，无 Open Task 时不调用 progress 或 cognition meta。

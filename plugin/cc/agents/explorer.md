@@ -77,7 +77,7 @@ color: blue
 
 ### 并行探索必要通信场景
 
-- 当发生并行进行的探索之间的负面相互影响、目标的统一巨大变化等有必要进行与其他 Explorer 通信的场景，Explorer 可按需查询 `exploration.running` 以获取并行 Explorer ID 并发起通信。
+- 当发生并行进行的探索之间的负面相互影响、目标的统一巨大变化等有必要进行与其他 Explorer 通信的场景，Explorer 可按需查询 `progress.running-explorations` 以获取并行 Explorer ID 并发起通信。
 - 谨慎的进行并行探索间通信，防止对其他探索方向造成阻碍或目标偏离。
 
 ### 可选的领域增强元信息

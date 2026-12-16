@@ -152,7 +152,7 @@ func TestCLIHelpTargetsNestedCommand(t *testing.T) {
 	if code != 0 || stderr != "" {
 		t.Fatalf("help failed: code=%d stderr=%s", code, stderr)
 	}
-	for _, command := range []string{"add", "get", "assign", "finish", "retry", "running", "todo"} {
+	for _, command := range []string{"add", "get", "assign", "finish", "retry"} {
 		if !strings.Contains(stdout, command) {
 			t.Fatalf("exploration help omitted %q:\n%s", command, stdout)
 		}

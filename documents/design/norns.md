@@ -65,8 +65,9 @@ Runtime 必须在关闭 Task 前停止并确认相关 Explorer 不再写入。CL
 norns version [--json]
 norns workspace init|check|free|reset
 norns task list|open|close|reopen
-norns cognition add|get
-norns exploration add|get|retry|assign|finish|todo|running
+norns cognition add|get|meta
+norns exploration add|get|retry|assign|finish
+norns progress todo-explorations|running-explorations|new-cognitions|new-explorations|quiet-explorations
 norns view status|trace|visual
 norns <external-extension> ...
 ```
@@ -82,7 +83,7 @@ norns <external-extension> ...
 - assign 必须同时提供非空 executor 与 output reference；
 - Todo 只能直接 finish 为 cancelled；
 - retry 从任意历史 Task 的 Finished Exploration 创建当前 Task 的新 Todo，复制定义和有序 `sources`，新 `hints` 为空，不复制旧 Cog 或 hints 成员；
-- Todo/Running 查询只面向当前 Open Task，没有 Open Task 时返回 `NO_OPEN_TASK`；Running 返回 `explorer_id`、`assigned_at` 和 `duration_seconds`，不返回 `output_ref`，需要输出引用时通过 `exploration get` 获取。
+- `progress todo-explorations` / `progress running-explorations` 替代旧 exploration todo / running 入口；查询只面向当前 Open Task，没有 Open Task 时返回 `NO_OPEN_TASK`；Running 返回 `explorer_id`、`assigned_at` 和 `duration_seconds`，不返回 `output_ref`，需要输出引用时通过 `exploration get` 获取。
 
 来源输入保留可重复的 CLI 参数 `--source-cognitions COG_ID`，映射到协议字段 `sources`；CLI 参数名与序列化字段名分别定义。实体结果、调度查询及结构化 View 均使用 `sources`，不继续输出 `source_cognitions`。本轮不增加创建 hints 的独立命令，也不允许调用方直接编辑 `hints` ID 列表。
 
@@ -92,6 +93,18 @@ norns <external-extension> ...
 `cognition get --cognition COG_ID` 与 `exploration get --exploration EXP_ID` 按 ID 返回单个完整实体，覆盖所有来源、状态和历史 Task，不要求 Open Task。ID 在读取前验证，不存在时分别返回 `COGNITION_NOT_FOUND` / `EXPLORATION_NOT_FOUND`。查询使用既有共享生命周期锁、版本预检和完整性校验，在只读事务中按主键读取；实体解码与 View 全量加载共享扫描逻辑，不为单实体查询构造全图或发布 View 文件。
 
 成功信封的 data 直接为实体：Cognition 包含 id、title、content、origin、origin_ref、task_purpose_relevant、created_at，以及非空 meta 和非空 task_id；内部 origin_task_id / origin_exploration_id 不输出。Exploration 包含 id、title、content、task_id、sources、hints、status、created_at，以及非空 retry_of、explorer_id、output_ref、assigned_at、outcome、outcome_reason、finished_at。sources / hints 为有序 ID 数组，sources 保持非空，空 hints 为 []，不展开正文；空可选字段省略。get 不适用 View 的 6 KiB 文件引用阈值。
+
+### 4.1 下游关系、Progress 与 Meta
+
+get 响应使用嵌入实体的查询 DTO，不将只读摘要加入持久化实体或 View：`CognitionDetail.downstream_explorations` 从 Exp sources 推导，`ExplorationDetail.derived_cognitions` 仅从 origin=exploration 的 Cog 推导。每项仅含 id/title，数字 ID 升序，空列表为 []，支持历史 Task。
+
+Progress 帮助和文档按 todo-explorations、running-explorations、new-cognitions、new-explorations、quiet-explorations 的顺序介绍。Todo / Running 复用原 ListExplorations；旧命令移除。其余 Progress 与 cognition meta 使用共享生命周期锁、单次已校验的只读事务，必须存在 Open Task。Task Cog 查询包含 task_id 等于当前 Task 的认知，以及 task_id 为空但 origin_task_id 指向当前 Task 的全局用户认知；按实体引入归属，不自动扩展历史 Task 或继承的旧 Task-init。
+
+时间参数使用正整数秒，new-cognitions / new-explorations 默认 600，quiet-explorations 默认 1200；拒绝零、负数和超过 duration 可表达范围的值。单次查询固定 as_of，以真正解析的 UTC 时间比较，避免 RFC3339 小数秒的字符串排序问题。新增认知按 created_at，新增执行按 assigned_at（含已结束）；返回窗口、Task 和实体摘要。
+
+Quiet 的起点为 assigned_at 与最后派生产出时间中较晚者，用户提示不计入派生产出。Running 计算到 as_of，Finished 计算到 finished_at；Finished 还须位于本次最近窗口内。达到阈值才收录，未 assign 的取消 Todo 不收录。两个结果数组先 running 后 finished：前者含 id/content/assigned_at/no_output_duration_seconds，后者含 id/title/assigned_at/finished_at/no_output_duration_seconds；大于零时提供 derived_cognition_count。--running-only 默认 false。
+
+cognition meta 使用 --key KEY 或 --match KEY=VALUE，二者互斥且必须选一种；重复参数按 AND 组合。键按字面值处理，match 只按第一个等号拆分，区分缺失键和空值，允许额外字段。列表项为 id/content/created_at/meta/exploration_id，无来源 Exp 时最后一项为 null。所有结果使用 JSON 成功信封，无截断，无 View 副作用。
 
 ## 5. 输出契约
 

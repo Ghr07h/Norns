@@ -46,7 +46,7 @@ func TestFreeWorkspaceCancelsUnfinishedWorkAndPreservesHistory(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		exp := result.Data.(domain.Exploration)
+		exp := result.Data.(ExplorationDetail)
 		if exp.Status != "finished" || value(exp.Outcome) != "cancelled" || value(exp.OutcomeReason) == "" || exp.FinishedAt == nil || !reflect.DeepEqual(exp.Sources, []string{root}) {
 			t.Fatalf("Exploration was not cancelled correctly: %#v", exp)
 		}
@@ -133,7 +133,7 @@ func TestFreeWorkspaceRollsBackWhenOccupancyUpdateFails(t *testing.T) {
 	}
 	for id, status := range map[string]string{todo: "todo", running: "running"} {
 		exp, err := s.GetExploration(ctx, id)
-		if err != nil || exp.Data.(domain.Exploration).Status != status || exp.Data.(domain.Exploration).FinishedAt != nil {
+		if err != nil || exp.Data.(ExplorationDetail).Status != status || exp.Data.(ExplorationDetail).FinishedAt != nil {
 			t.Fatalf("failed free changed Exploration %s: %#v %v", id, exp, err)
 		}
 	}

@@ -75,6 +75,33 @@ func TestPublishIncludesNornsPluginMetadata(t *testing.T) {
 	}
 }
 
+func TestPublishedPluginUsesProgressCommands(t *testing.T) {
+	path, _, _, err := Publish(t.TempDir(), "runtime-progress", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"skills/norns-loop/SKILL.md", "skills/norns-loop/references/protocol.md"} {
+		data, err := os.ReadFile(filepath.Join(path, filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		previous := -1
+		for _, command := range []string{"todo-explorations", "running-explorations", "new-cognitions", "new-explorations", "quiet-explorations"} {
+			position := strings.Index(text, command)
+			if position <= previous {
+				t.Fatalf("missing command or incorrect order in %s: %s", rel, command)
+			}
+			previous = position
+		}
+		for _, old := range []string{"norns exploration todo", "norns exploration running", "`exploration.todo`", "`exploration.running`"} {
+			if strings.Contains(text, old) {
+				t.Fatalf("retired command in %s: %s", rel, old)
+			}
+		}
+	}
+}
+
 func TestPublishedUgrepGuard(t *testing.T) {
 	subject := t.TempDir()
 	pluginPath, _, _, err := Publish(subject, "runtime-ugrep-guard", nil)
@@ -114,7 +141,7 @@ func TestPublishedUgrepGuard(t *testing.T) {
 		{
 			name: "UTF-8 Python heredoc",
 			payload: map[string]any{
-				"tool_name": "Bash",
+				"tool_name":  "Bash",
 				"tool_input": map[string]any{"command": "python3 - <<'PY'\ncheck = r'''(() => {\n  const thought = '思考中';\n  const planning = '正在思考规划中';\n})()'''\nPY"},
 			},
 		},

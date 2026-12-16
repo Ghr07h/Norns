@@ -19,7 +19,7 @@ import (
 	"github.com/Ghr07h/norns/norns/internal/version"
 )
 
-var coreCommands = map[string]bool{"workspace": true, "task": true, "cognition": true, "exploration": true, "view": true, "version": true, "extension": true, "help": true, "completion": true}
+var coreCommands = map[string]bool{"workspace": true, "task": true, "cognition": true, "exploration": true, "progress": true, "view": true, "version": true, "extension": true, "help": true, "completion": true}
 
 const structuredViewInlineLimit = 6 * 1024
 
@@ -67,7 +67,10 @@ func Execute(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 func newRoot(service *app.Service, stdout, stderr io.Writer) *cobra.Command {
 	root := &cobra.Command{Use: "norns", Short: "Norns protocol Workspace CLI", SilenceUsage: true, SilenceErrors: true}
-	root.AddCommand(workspaceCommand(service, stdout), taskCommand(service, stdout), cognitionCommand(service, stdout), explorationCommand(service, stdout), viewCommand(service, stdout), versionCommand(stdout), extensionCommand(stdout))
+	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
+		return domain.Wrap("INVALID_ARGUMENT", err.Error(), err)
+	})
+	root.AddCommand(workspaceCommand(service, stdout), taskCommand(service, stdout), cognitionCommand(service, stdout), explorationCommand(service, stdout), progressCommand(service, stdout), viewCommand(service, stdout), versionCommand(stdout), extensionCommand(stdout))
 	root.CompletionOptions.DisableDefaultCmd = true
 	return root
 }
@@ -190,12 +193,12 @@ func cognitionCommand(s *app.Service, out io.Writer) *cobra.Command {
 	}}
 	get.Flags().StringVar(&cognitionID, "cognition", "", "Cognition ID")
 	_ = get.MarkFlagRequired("cognition")
-	cmd.AddCommand(add, get)
+	cmd.AddCommand(add, get, cognitionMetaCommand(s, out))
 	return cmd
 }
 
 func explorationCommand(s *app.Service, out io.Writer) *cobra.Command {
-	cmd := &cobra.Command{Use: "exploration"}
+	cmd := &cobra.Command{Use: "exploration", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() }}
 	var title, content string
 	var sources []string
 	add := &cobra.Command{Use: "add", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
@@ -236,20 +239,6 @@ func explorationCommand(s *app.Service, out io.Writer) *cobra.Command {
 	for _, f := range []string{"exploration", "outcome", "outcome-reason"} {
 		_ = finish.MarkFlagRequired(f)
 	}
-	todo := &cobra.Command{Use: "todo", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
-		v, e := s.ListExplorations(cmd.Context(), "todo")
-		if e != nil {
-			return e
-		}
-		return output.WriteSuccess(out, v, nil, "todo Explorations")
-	}}
-	running := &cobra.Command{Use: "running", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
-		v, e := s.ListExplorations(cmd.Context(), "running")
-		if e != nil {
-			return e
-		}
-		return output.WriteSuccess(out, v, nil, "running Explorations")
-	}}
 	var getID string
 	get := &cobra.Command{Use: "get", Short: "Get an Exploration by ID", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		r, e := s.GetExploration(cmd.Context(), getID)
@@ -257,7 +246,7 @@ func explorationCommand(s *app.Service, out io.Writer) *cobra.Command {
 	}}
 	get.Flags().StringVar(&getID, "exploration", "", "Exploration ID")
 	_ = get.MarkFlagRequired("exploration")
-	cmd.AddCommand(add, get, retry, assign, finish, todo, running)
+	cmd.AddCommand(add, get, retry, assign, finish)
 	return cmd
 }
 
@@ -366,7 +355,7 @@ func normalizeCLIError(err error) error {
 	if errors.As(err, &de) {
 		return err
 	}
-	if strings.Contains(err.Error(), "required flag") || strings.Contains(err.Error(), "unknown flag") || strings.Contains(err.Error(), "unknown command") || strings.Contains(err.Error(), "arg(s)") || strings.Contains(err.Error(), "none of the others can be") {
+	if strings.Contains(err.Error(), "required flag") || strings.Contains(err.Error(), "unknown flag") || strings.Contains(err.Error(), "unknown command") || strings.Contains(err.Error(), "arg(s)") || strings.Contains(err.Error(), "none of the others can be") || strings.Contains(err.Error(), "at least one of the flags") {
 		return domain.NewError("INVALID_ARGUMENT", err.Error())
 	}
 	return err

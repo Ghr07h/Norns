@@ -479,6 +479,16 @@ Task-init Cognition 只能作为 `task.open` 的一部分创建，不能通过�
 
 按 Cognition ID 只读查询单个完整认知，适用于所有来源及历史 Task，不要求存在 Open Task。结果使用第 3.4 节的实体字段，包含 title、content、来源、归属、Purpose 相关标记、创建时间及非空的 meta；不使用 View 的精简投影，不暴露实现内部的来源物理列。空 meta 和为空的 task_id 可省略。非法或类型不匹配的 ID 必须拒绝；合法 ID 不存在时返回可区分的 Cognition 不存在错误。
 
+查询结果还必须提供 `downstream_explorations` 列表，每项包含 `id`、`title`，列出 `sources` 直接引用本 Cog 的全部 Exploration，支持跨 Task，按数字 ID 升序，空时为 `[]`。该列表由现有关系推导，不是 Cognition 的可写字段。
+
+#### `cognition.meta`
+
+只读筛选当前 Open Task 中的认知，不要求调用方预先知道 Cog ID。支持按 Meta 键存在或字符串键值精确匹配两种互斥模式；每种模式可指定多个条件，必须全部满足。匹配键按字面值解释，区分缺失键与空字符串值，允许存在额外 Meta 字段。
+
+认知归属按引入时的 Task 判断：包含 `task_id` 指向当前 Task 的认知，以及 `task_id` 为空、来源 Task 为当前 Task 的全局用户认知。不会因新 Task 复用旧 Task-init 或引用历史认知而将旧认知归入当前 Task；新添加到历史 Exp 的当前 Task 用户提示仍须收录。
+
+结果包含 `task_id` 和 `cognitions`，后者按创建时间及数字 ID 升序排列。每项包含 `id`、完整 `content`、`created_at`、`meta` 和可空的 `exploration_id`；无来源 Exploration 时使用 null。无匹配项时返回 `[]`，不存在 Open Task 时返回可区分失败；不得修改状态或生成 View。
+
 ### 4.4 Exploration 动作
 
 #### `exploration.add`
@@ -503,9 +513,15 @@ Explorer 可以报告自身执行的合法结果；Coordinator 仅可使用 `can
 
 按 Exploration ID 只读查询单个完整探索，适用于 Todo、Running、Finished 及历史 Task，不要求存在 Open Task。结果使用第 3.5 节的实体字段，包含完整定义、Task 归属、有序 sources / hints ID 列表、状态、创建时间及已有的 retry、执行和结束字段。hints 不展开 Cognition 正文，sources 保持有序非空，hints 为空时使用空列表；为空的可选字段可省略。非法或类型不匹配的 ID 必须拒绝；合法 ID 不存在时返回可区分的 Exploration 不存在错误。
 
+Exploration 查询结果还必须提供 `derived_cognitions` 列表，每项包含 `id`、`title`，仅列出来源为本 Exp 的派生认知，不包含用户 hints。按数字 ID 升序排列，空时为 `[]`；该列表不是 Exploration 的可写字段。
+
 两个 get 动作均不得修改协议状态或生成 View 文件；读取时仍须遵守 Workspace 版本与完整性校验。
 
-#### `exploration.todo` 与 `exploration.running`
+### 4.5 Progress 动作
+
+Progress 是当前 Open Task 的只读集合与进展观察，不是新的持久化实体或 View。所有动作都要求存在 Open Task，且必须使用同一次读取快照。介绍顺序为 Todo、Running、新增 Cog、新开始执行的 Exp、无新增派生 Cog 的 Exp。
+
+#### `progress.todo-explorations` 与 `progress.running-explorations`
 
 两个动作分别查询当前 Open Task 的 Todo 和 Running Exploration，用于恢复和驱动 Exploration 调度。它们是 Exploration 集合查询，不是第 3.7 节定义的 View。不存在 Open Task 时，动作必须返回可区分的失败。
 
@@ -516,7 +532,25 @@ Explorer 可以报告自身执行的合法结果；Coordinator 仅可使用 `can
 - 每条 Exploration 的 `id`、`title`、`content`、`sources`、`hints`、非空的 `retry_of` 和 `created_at`；其中 `hints` 是实体中的 Cog ID 列表，空时返回空列表，不使用 View 中的对象展开形式；
 - Running Exploration 额外包含 `explorer_id`、`assigned_at`，以及基于同一次查询时间计算的非负整数 `duration_seconds`；不输出 `output_ref`，需要实际执行输出引用时通过 `exploration.get` 获取。
 
-### 4.5 View 动作
+#### `progress.new-cognitions`
+
+按 `created_at` 查询当前 Open Task 在指定最近时间窗口内新增的所有来源 Cog。Task 归属与 `cognition.meta` 相同。每项包含 `id`、`title`、`origin`、`created_at`，按创建时间及数字 ID 升序排列。
+
+#### `progress.new-explorations`
+
+按 `assigned_at` 查询当前 Open Task 在指定最近时间窗口内开始执行的 Exploration，不按创建时间判断。窗口内开始但查询时已结束的探索也须收录，尚未 assign 的 Todo 不收录。每项包含 `id`、`title`、`assigned_at` 和已有的 `finished_at`，按分配时间及数字 ID 升序排列。
+
+#### `progress.quiet-explorations`
+
+查询当前 Open Task 持续指定时间没有新增派生 Cog 的 Exploration。计时起点为 `assigned_at` 与最后派生 Cog 的 `created_at` 两者较晚者；无派生认知时使用 `assigned_at`。只计算 `origin=exploration` 的派生认知，用户 hints 不刷新计时。
+
+Running 计算到查询时刻；Finished 计算到 `finished_at`，并额外要求 finished_at 位于本次最近时间窗口内。无新增产出时长达到指定阈值时才收录。未 assign 而直接取消的 Todo 不收录。允许显式要求只看 Running，默认同时收录两类。
+
+结果先给出 `running_explorations`，每项包含 `id`、`content`、`assigned_at`、`no_output_duration_seconds`；再给出 `finished_explorations`，每项包含 `id`、`title`、`assigned_at`、`finished_at`、`no_output_duration_seconds`。两类在累计派生认知数量大于零时输出 `derived_cognition_count`，为零时省略。各组按探索创建时间及数字 ID 升序排列，空列表为 `[]`。无产出只表示协议记录，不证明实际执行单元失活，不自动触发终止或 retry。
+
+三个时间观察动作必须使用固定的 `as_of`，在结果中提供当前 `task_id`、`as_of`、窗口起点 `since` 和 `seconds`，比较窗口包含两个端点。时间单位为正整数秒，新增 Cog / Exp 默认 600 秒，Quiet 默认 1200 秒。读取不得修改协议状态、生成 View 或静默截断结果。
+
+### 4.6 View 动作
 
 所有 View 动作均为只读动作，不得修改 Workspace 协议状态。
 

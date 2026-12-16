@@ -12,40 +12,80 @@ import (
 const cognitionColumns = `id,title,content,task_id,origin,origin_task_id,origin_exploration_id,task_purpose_relevant,created_at,meta`
 const explorationColumns = `id,title,content,task_id,retry_of,status,explorer_id,output_ref,assigned_at,outcome,outcome_reason,created_at,finished_at,sources,hints`
 
+type EntitySummary struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+type CognitionDetail struct {
+	domain.Cognition
+	DownstreamExplorations []EntitySummary `json:"downstream_explorations"`
+}
+
+type ExplorationDetail struct {
+	domain.Exploration
+	DerivedCognitions []EntitySummary `json:"derived_cognitions"`
+}
+
 func (s *Service) GetCognition(ctx context.Context, id string) (Result, error) {
 	if err := domain.ValidateID(id, "cognition"); err != nil {
 		return Result{}, err
 	}
-	var cognition domain.Cognition
+	var detail CognitionDetail
 	err := s.shared(ctx, func(ctx context.Context) error {
 		return s.Store.Read(ctx, func(tx *sql.Tx) error {
 			var err error
-			cognition, err = scanCognition(tx.QueryRowContext(ctx, `SELECT `+cognitionColumns+` FROM cognitions WHERE id=?`, id))
+			detail.Cognition, err = scanCognition(tx.QueryRowContext(ctx, `SELECT `+cognitionColumns+` FROM cognitions WHERE id=?`, id))
 			if errors.Is(err, sql.ErrNoRows) {
 				return domain.NewError("COGNITION_NOT_FOUND", "Cognition not found")
 			}
+			if err != nil {
+				return err
+			}
+			detail.DownstreamExplorations, err = querySummaries(ctx, tx, `SELECT id,title FROM explorations WHERE EXISTS (SELECT 1 FROM json_each(explorations.sources) WHERE value=?) ORDER BY CAST(substr(id,5) AS INTEGER)`, id)
 			return err
 		})
 	})
-	return Result{Data: cognition, Message: "Cognition retrieved"}, err
+	return Result{Data: detail, Message: "Cognition retrieved"}, err
 }
 
 func (s *Service) GetExploration(ctx context.Context, id string) (Result, error) {
 	if err := domain.ValidateID(id, "exploration"); err != nil {
 		return Result{}, err
 	}
-	var exploration domain.Exploration
+	var detail ExplorationDetail
 	err := s.shared(ctx, func(ctx context.Context) error {
 		return s.Store.Read(ctx, func(tx *sql.Tx) error {
 			var err error
-			exploration, err = scanExploration(tx.QueryRowContext(ctx, `SELECT `+explorationColumns+` FROM explorations WHERE id=?`, id))
+			detail.Exploration, err = scanExploration(tx.QueryRowContext(ctx, `SELECT `+explorationColumns+` FROM explorations WHERE id=?`, id))
 			if errors.Is(err, sql.ErrNoRows) {
 				return domain.NewError("EXPLORATION_NOT_FOUND", "Exploration not found")
 			}
+			if err != nil {
+				return err
+			}
+			detail.DerivedCognitions, err = querySummaries(ctx, tx, `SELECT id,title FROM cognitions WHERE origin='exploration' AND origin_exploration_id=? ORDER BY CAST(substr(id,5) AS INTEGER)`, id)
 			return err
 		})
 	})
-	return Result{Data: exploration, Message: "Exploration retrieved"}, err
+	return Result{Data: detail, Message: "Exploration retrieved"}, err
+}
+
+func querySummaries(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]EntitySummary, error) {
+	items := []EntitySummary{}
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, dbErr(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var item EntitySummary
+		if err := rows.Scan(&item.ID, &item.Title); err != nil {
+			return nil, dbErr(err)
+		}
+		items = append(items, item)
+	}
+	return items, dbErr(rows.Err())
 }
 
 type entityScanner interface {

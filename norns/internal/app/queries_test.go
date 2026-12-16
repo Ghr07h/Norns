@@ -40,7 +40,7 @@ func TestGetEntitiesAcrossOriginsStatesAndClosedTask(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		c := result.Data.(domain.Cognition)
+		c := result.Data.(CognitionDetail)
 		if c.ID != tc.id || c.Title == "" || c.Content == "" || c.CreatedAt == "" || c.Origin != tc.origin || value(c.OriginRef) != tc.ref || (c.TaskID == nil) != tc.global {
 			t.Fatalf("incomplete Cognition: %#v", c)
 		}
@@ -67,11 +67,11 @@ func TestGetEntitiesAcrossOriginsStatesAndClosedTask(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		e := result.Data.(domain.Exploration)
+		e := result.Data.(ExplorationDetail)
 		if e.ID != id || e.Title != "Inspect" || e.Content == "" || e.TaskID != task || e.Status != status || e.CreatedAt == "" || !reflect.DeepEqual(e.Sources, []string{root}) || !reflect.DeepEqual(e.Hints, wantHints) {
 			t.Fatalf("incomplete Exploration: %#v", e)
 		}
-		return e
+		return e.Exploration
 	}
 	if e := assertExp(exp, "todo", hints); e.ExplorerID != nil || e.FinishedAt != nil {
 		t.Fatalf("todo has execution state: %#v", e)

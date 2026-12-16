@@ -83,7 +83,7 @@ Explorer 状态异常（失联、超时或 SubAgent 已结束但未协议登记�
 
 #### 探索超时场景
 
-- Coordinator 会获得 Runtime 下发的 Exploration 的超时问讯时间，并结合 `exploration.running` 返回的 `duration_seconds` 运行时长字段判断是否达到超时问讯时间。
+- Coordinator 会获得 Runtime 下发的 Exploration 的超时问讯时间，并结合 `progress.running-explorations` 返回的 `duration_seconds` 运行时长字段判断是否达到超时问讯时间。
 - 当探索执行时间达到 Runtime 配置中的超时问询周期时， Coordinator 会向对应 Explorer 发送消息，询问本次 Exploration 是否仍有必要继续；如果没有必要，要求 Explorer 尽快正常结束。
 - Exploration 应结合当前探索进展和产出价值确定是否要继续。如果没有继续价值，Explorer 会结算剩余 Cognition 并结束当前探索；如果仍有必要继续，Explorer 会向 Coordinator 发送消息，说明能够产生高价值结果的具体理由，然后继续执行。
 - Explorer 回复继续探索时，此探索记为一次超时问讯。运行时长每达到超时问讯时间的下一个整数倍时再次进行超时问讯处理。第三次达到问询条件时 Coordinator 将不再问询，而是直接终止该 Explorer，并对此 Exploration 调用 `exploration.finish` 声明本次探索结果为 `cancelled`。

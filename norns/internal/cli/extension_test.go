@@ -18,7 +18,7 @@ func TestCLIExtensionListWithoutWorkspace(t *testing.T) {
 	t.Setenv("NORNS_PLUGIN_PATH", t.TempDir())
 	t.Setenv("PATH", t.TempDir())
 	var fixtures []string
-	for _, name := range []string{"zulu", "alpha", "version", "extension", "task", "help"} {
+	for _, name := range []string{"zulu", "alpha", "version", "extension", "task", "progress", "help"} {
 		fixtures = append(fixtures, writeSiblingCLIExtension(t, name, "must not execute"))
 	}
 	code, stdout, stderr := runCLI("extension", "list")
