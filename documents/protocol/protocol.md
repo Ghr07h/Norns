@@ -483,11 +483,9 @@ Task-init Cognition 只能作为 `task.open` 的一部分创建，不能通过�
 
 #### `cognition.meta`
 
-只读筛选当前 Open Task 中的认知，不要求调用方预先知道 Cog ID。支持按 Meta 键存在或字符串键值精确匹配两种互斥模式；每种模式可指定多个条件，必须全部满足。匹配键按字面值解释，区分缺失键与空字符串值，允许存在额外 Meta 字段。
+只读筛选整个 Workspace 状态记录中的认知，覆盖所有来源及历史 Task，不要求存在 Open Task，也不要求调用方预先知道 Cog ID。支持按 Meta 键存在或字符串键值精确匹配两种互斥模式；每种模式可指定多个条件，必须全部满足。匹配键按字面值解释，区分缺失键与空字符串值，允许存在额外 Meta 字段。
 
-认知归属按引入时的 Task 判断：包含 `task_id` 指向当前 Task 的认知，以及 `task_id` 为空、来源 Task 为当前 Task 的全局用户认知。不会因新 Task 复用旧 Task-init 或引用历史认知而将旧认知归入当前 Task；新添加到历史 Exp 的当前 Task 用户提示仍须收录。
-
-结果包含 `task_id` 和 `cognitions`，后者按创建时间及数字 ID 升序排列。每项包含 `id`、完整 `content`、`created_at`、`meta` 和可空的 `exploration_id`；无来源 Exploration 时使用 null。无匹配项时返回 `[]`，不存在 Open Task 时返回可区分失败；不得修改状态或生成 View。
+结果包含 `cognitions`，按创建时间及数字 ID 升序排列。每项包含 `id`、完整 `content`、`created_at`、`meta` 和可空的 `exploration_id`；无来源 Exploration 时使用 null。无匹配项或已初始化但尚无认知时返回 `[]`；不得修改状态或生成 View。
 
 ### 4.4 Exploration 动作
 
@@ -519,7 +517,7 @@ Exploration 查询结果还必须提供 `derived_cognitions` 列表，每项包�
 
 ### 4.5 Progress 动作
 
-Progress 是当前 Open Task 的只读集合与进展观察，不是新的持久化实体或 View。所有动作都要求存在 Open Task，且必须使用同一次读取快照。介绍顺序为 Todo、Running、新增 Cog、新开始执行的 Exp、无新增派生 Cog 的 Exp。
+Progress 是当前 Open Task 的只读集合与进展观察，不是新的持久化实体或 View。所有动作都要求存在 Open Task，且必须使用同一次读取快照。介绍顺序为 Todo、Running、新增 Cog、新增 Exp、无新增派生 Cog 的 Exp。
 
 #### `progress.todo-explorations` 与 `progress.running-explorations`
 
@@ -534,11 +532,11 @@ Progress 是当前 Open Task 的只读集合与进展观察，不是新的持久
 
 #### `progress.new-cognitions`
 
-按 `created_at` 查询当前 Open Task 在指定最近时间窗口内新增的所有来源 Cog。Task 归属与 `cognition.meta` 相同。每项包含 `id`、`title`、`origin`、`created_at`，按创建时间及数字 ID 升序排列。
+按 `created_at` 查询当前 Open Task 在指定最近时间窗口内新增的所有来源 Cog。认知归属按引入时的 Task 判断：包含 `task_id` 指向当前 Task 的认知，以及 `task_id` 为空、来源 Task 为当前 Task 的全局用户认知。不会收录复用的旧 Task-init 或其他历史认知；新添加到历史 Exp 的当前 Task 用户提示仍须收录。每项包含 `id`、`title`、`origin`、`created_at`，按创建时间及数字 ID 升序排列。
 
 #### `progress.new-explorations`
 
-按 `assigned_at` 查询当前 Open Task 在指定最近时间窗口内开始执行的 Exploration，不按创建时间判断。窗口内开始但查询时已结束的探索也须收录，尚未 assign 的 Todo 不收录。每项包含 `id`、`title`、`assigned_at` 和已有的 `finished_at`，按分配时间及数字 ID 升序排列。
+按 `created_at` 查询当前 Open Task 在指定最近时间窗口内创建的 Exploration，包含 Todo、Running 和 Finished，不要求已经 assign。每项包含 `id`、`title`、`created_at` 及已有的 `assigned_at`、`finished_at`，按创建时间及数字 ID 升序排列。
 
 #### `progress.quiet-explorations`
 
@@ -548,7 +546,7 @@ Running 计算到查询时刻；Finished 计算到 `finished_at`，并额外要�
 
 结果先给出 `running_explorations`，每项包含 `id`、`content`、`assigned_at`、`no_output_duration_seconds`；再给出 `finished_explorations`，每项包含 `id`、`title`、`assigned_at`、`finished_at`、`no_output_duration_seconds`。两类在累计派生认知数量大于零时输出 `derived_cognition_count`，为零时省略。各组按探索创建时间及数字 ID 升序排列，空列表为 `[]`。无产出只表示协议记录，不证明实际执行单元失活，不自动触发终止或 retry。
 
-三个时间观察动作必须使用固定的 `as_of`，在结果中提供当前 `task_id`、`as_of`、窗口起点 `since` 和 `seconds`，比较窗口包含两个端点。时间单位为正整数秒，新增 Cog / Exp 默认 600 秒，Quiet 默认 1200 秒。读取不得修改协议状态、生成 View 或静默截断结果。
+三个时间观察动作必须使用固定的 `as_of`，在结果中提供当前 `task_id`、`as_of`、窗口起点 `since` 和 `seconds`，比较窗口包含两个端点。时间单位为正整数秒，新增 Cog 默认 600 秒，新增 Exp 默认 1800 秒，Quiet 默认 1200 秒。读取不得修改协议状态、生成 View 或静默截断结果。
 
 ### 4.6 View 动作
 

@@ -21,6 +21,10 @@ func TestCLIProgressAndMetaContract(t *testing.T) {
 		}
 		return result.Data
 	}
+	call("workspace", "init")
+	if data := call("cognition", "meta", "--key", "type"); len(data["cognitions"].([]any)) != 0 || len(data) != 1 {
+		t.Fatalf("empty Workspace meta query: %#v", data)
+	}
 	call("task", "open", "--purpose", "Observe", "--info", "Subject", "--concurrency", "2")
 	exp := call("exploration", "add", "--exploration-title", "Inspect", "--exploration-content", "Inspect full scope")["id"].(string)
 	derived := call("cognition", "add", "--cognition-title", "Evidence", "--cognition-content", "Full evidence", "--origin", "exploration", "--exploration", exp, "--meta", `{"type":"evidence","scope":"web","literal":"a=b,c"}`)["id"].(string)
@@ -34,6 +38,9 @@ func TestCLIProgressAndMetaContract(t *testing.T) {
 	for _, name := range []string{"new-cognitions", "new-explorations", "quiet-explorations"} {
 		data := call("progress", name)
 		want := float64(600)
+		if name == "new-explorations" {
+			want = 1800
+		}
 		if name == "quiet-explorations" {
 			want = 1200
 		}
@@ -81,10 +88,14 @@ func TestCLIProgressAndMetaContract(t *testing.T) {
 		}
 	}
 	call("task", "close", "--outcome", "cancelled", "--outcome-reason", "Done")
+	if data := call("cognition", "meta", "--key", "type"); len(data["cognitions"].([]any)) != 1 || data["cognitions"].([]any)[0].(map[string]any)["id"] != derived || len(data) != 1 {
+		t.Fatalf("historical meta query without Open Task: %#v", data)
+	}
+	call("cognition", "get", "--cognition", derived)
+	call("exploration", "get", "--exploration", exp)
 	for _, args := range [][]string{
 		{"progress", "todo-explorations"}, {"progress", "running-explorations"},
 		{"progress", "new-cognitions"}, {"progress", "new-explorations"}, {"progress", "quiet-explorations"},
-		{"cognition", "meta", "--key", "type"},
 	} {
 		code, stdout, stderr := runCLI(args...)
 		if code != 1 || stdout != "" || !strings.Contains(stderr, `"code":"NO_OPEN_TASK"`) {

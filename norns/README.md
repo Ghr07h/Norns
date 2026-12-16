@@ -247,16 +247,16 @@ todo 只能直接 finish 为 `cancelled`。assign 时，如果 `output_ref` 指�
 norns progress todo-explorations
 norns progress running-explorations
 norns progress new-cognitions [--seconds 600]
-norns progress new-explorations [--seconds 600]
+norns progress new-explorations [--seconds 1800]
 norns progress quiet-explorations [--seconds 1200] [--running-only]
 ~~~
 
-旧 `exploration todo` / `exploration running` 入口已移除，不保留别名。上述五个命令和 `cognition meta` 均只查询当前 Open Task；无 Open Task 时返回 `NO_OPEN_TASK`。认知归属按创建时的 Task 判断，全局用户认知虽然 `task_id` 为空，仍按其来源 Task 收录；不会混入旧 Task 的认知或复用的旧 Task-init。针对历史 Exp 新增的当前 Task 用户提示也归当前 Task。get 仍支持按 ID 读取历史实体及其直接关系。
+旧 `exploration todo` / `exploration running` 入口已移除，不保留别名。上述五个 progress 命令均只查询当前 Open Task；无 Open Task 时返回 `NO_OPEN_TASK`。认知归属按创建时的 Task 判断，全局用户认知虽然 `task_id` 为空，仍按其来源 Task 收录；不会混入旧 Task 的认知或复用的旧 Task-init。针对历史 Exp 新增的当前 Task 用户提示也归当前 Task。Cognition / Exploration 的只读查询面向整个 Workspace 状态记录：get 按 ID 读取实体及其直接关系，cognition meta 筛选所有认知，均支持历史 Task 且不要求存在 Open Task。
 
-Todo / Running 保留原查询内容。后三个观察命令的 `--seconds` 为正整数秒，分别默认 600、600、1200；不接受 `5m` 等单位后缀。结果附带当前 `task_id`、固定查询时刻 `as_of`、窗口起点 `since` 和 `seconds`，时间窗口包含两个端点：
+Todo / Running 保留原查询内容。后三个观察命令的 `--seconds` 为正整数秒，分别默认 600、1800、1200；不接受 `5m` 等单位后缀。结果附带当前 `task_id`、固定查询时刻 `as_of`、窗口起点 `since` 和 `seconds`，时间窗口包含两个端点：
 
 - `new-cognitions` 按 `created_at` 返回新增 Cog，包含所有来源；每项为 `id`、`title`、`origin`、`created_at`。
-- `new-explorations` 按 `assigned_at` 返回新开始执行的 Exp，而非新创建的 Todo；即使查询时已经结束也收录。每项为 `id`、`title`、`assigned_at` 及已有的 `finished_at`。
+- `new-explorations` 按 `created_at` 返回新创建的 Exp，包含 Todo、Running 和 Finished，不要求已经 assign。每项为 `id`、`title`、`created_at` 及已有的 `assigned_at`、`finished_at`。
 - `quiet-explorations` 以 `max(assigned_at, 最后一条派生 Cog 的 created_at)` 为无新增产出的计时起点。Running 计算到 `as_of`；Finished 计算到 `finished_at`，并要求在最近 N 秒内结束。两类无新增产出时长都须达到 N 秒。用户 hints 不刷新计时，未 assign 即取消的 Todo 不收录。
 
 Quiet 结果先提供 `running_explorations`，每项为 `id`、`content`、`assigned_at`、`no_output_duration_seconds`；再提供 `finished_explorations`，每项为 `id`、`title`、`assigned_at`、`finished_at`、`no_output_duration_seconds`。两类在派生 Cog 总数大于零时额外提供 `derived_cognition_count`，为零时省略。`--running-only` 默认 false；开启后 Finished 列表为 `[]`。无新增产出只描述协议记录，不证明实际 Explorer 停滞，也不会自动终止或 retry。
@@ -268,7 +268,7 @@ norns cognition meta --match type=evidence --match scope=web
 
 `--key` 判断字段存在；`--match` 精确匹配字符串键值，仅按第一个 `=` 拆分，值可包含等号或逗号。两种模式必须择一，不可混用；每种参数可重复，所有条件按 AND 组合。字段不存在与空字符串值不同，`--match empty=` 仅匹配实际存在且值为空字符串的字段。字段名按字面值处理，包括点号等字符，不作为 JSON 路径解释。
 
-Meta 返回 `data.task_id` 和 `data.cognitions`，每项包含 `id`、完整 `content`、`created_at`、`meta`、`exploration_id`；没有来源 Exp 时 `exploration_id` 为 null。
+Meta 返回 `data.cognitions`，每项包含 `id`、完整 `content`、`created_at`、`meta`、`exploration_id`；没有来源 Exp 时 `exploration_id` 为 null。
 
 上述集合查询、get 的关系列表都不会静默截断、生成 View 或应用 6 KiB 文件引用阈值。空列表返回 `[]`；时间观察列表按对应事件时间升序、同时间按数字 ID 排序，Quiet 两组按探索创建时间升序排列。
 

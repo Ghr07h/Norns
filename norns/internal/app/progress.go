@@ -34,7 +34,8 @@ type NewCognitions struct {
 type NewExploration struct {
 	ID         string  `json:"id"`
 	Title      string  `json:"title"`
-	AssignedAt string  `json:"assigned_at"`
+	CreatedAt  string  `json:"created_at"`
+	AssignedAt *string `json:"assigned_at,omitempty"`
 	FinishedAt *string `json:"finished_at,omitempty"`
 }
 
@@ -112,13 +113,10 @@ func (s *Service) NewExplorations(ctx context.Context, seconds int64) (Result, e
 			return err
 		}
 		for _, e := range explorations {
-			if e.AssignedAt != nil && inWindow(*e.AssignedAt, since, now) {
-				out.Explorations = append(out.Explorations, NewExploration{e.ID, e.Title, *e.AssignedAt, e.FinishedAt})
+			if inWindow(e.CreatedAt, since, now) {
+				out.Explorations = append(out.Explorations, NewExploration{e.ID, e.Title, e.CreatedAt, e.AssignedAt, e.FinishedAt})
 			}
 		}
-		sort.Slice(out.Explorations, func(i, j int) bool {
-			return timestampIDLess(out.Explorations[i].AssignedAt, out.Explorations[i].ID, out.Explorations[j].AssignedAt, out.Explorations[j].ID)
-		})
 		return nil
 	})
 	return Result{Data: out, Message: "New Explorations retrieved"}, err
@@ -182,7 +180,11 @@ func (s *Service) QuietExplorations(ctx context.Context, seconds int64, runningO
 }
 
 func taskCognitions(ctx context.Context, tx *sql.Tx, taskID string) ([]domain.Cognition, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT `+cognitionColumns+` FROM cognitions WHERE task_id=? OR (task_id IS NULL AND origin='user' AND origin_task_id=?)`, taskID, taskID)
+	return queryCognitions(ctx, tx, `SELECT `+cognitionColumns+` FROM cognitions WHERE task_id=? OR (task_id IS NULL AND origin='user' AND origin_task_id=?)`, taskID, taskID)
+}
+
+func queryCognitions(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]domain.Cognition, error) {
+	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, dbErr(err)
 	}
@@ -235,7 +237,6 @@ type MetaCognition struct {
 }
 
 type MetaCognitions struct {
-	TaskID     string          `json:"task_id"`
 	Cognitions []MetaCognition `json:"cognitions"`
 }
 
@@ -259,12 +260,7 @@ func (s *Service) CognitionsByMeta(ctx context.Context, keys, matches []string) 
 	out := MetaCognitions{Cognitions: []MetaCognition{}}
 	err := s.shared(ctx, func(ctx context.Context) error {
 		return s.Store.Read(ctx, func(tx *sql.Tx) error {
-			task, err := openTask(ctx, tx)
-			if err != nil {
-				return err
-			}
-			out.TaskID = task.ID
-			cognitions, err := taskCognitions(ctx, tx, task.ID)
+			cognitions, err := queryCognitions(ctx, tx, `SELECT `+cognitionColumns+` FROM cognitions`)
 			if err != nil {
 				return err
 			}

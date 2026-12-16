@@ -28,11 +28,11 @@ func progressCommand(s *app.Service, out io.Writer) *cobra.Command {
 		return emit(out, r, err)
 	}}
 	cognitions.Flags().Int64Var(&cognitionSeconds, "seconds", 600, "observation window in positive integer seconds")
-	explorations := &cobra.Command{Use: "new-explorations", Short: "List recently assigned Explorations in the current open Task", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+	explorations := &cobra.Command{Use: "new-explorations", Short: "List recently created Explorations in the current open Task", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		r, err := s.NewExplorations(cmd.Context(), explorationSeconds)
 		return emit(out, r, err)
 	}}
-	explorations.Flags().Int64Var(&explorationSeconds, "seconds", 600, "assignment window in positive integer seconds")
+	explorations.Flags().Int64Var(&explorationSeconds, "seconds", 1800, "creation window in positive integer seconds")
 	quiet := &cobra.Command{Use: "quiet-explorations", Short: "List Explorations with no new derived Cognitions for the specified duration", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		r, err := s.QuietExplorations(cmd.Context(), quietSeconds, runningOnly)
 		return emit(out, r, err)
@@ -63,7 +63,7 @@ func progressCommand(s *app.Service, out io.Writer) *cobra.Command {
 
 func cognitionMetaCommand(s *app.Service, out io.Writer) *cobra.Command {
 	var keys, matches []string
-	cmd := &cobra.Command{Use: "meta", Short: "Filter the current open Task's Cognitions by domain metadata", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "meta", Short: "Filter all Workspace Cognitions by domain metadata", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		r, err := s.CognitionsByMeta(cmd.Context(), keys, matches)
 		return emit(out, r, err)
 	}}

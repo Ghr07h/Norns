@@ -24,7 +24,7 @@ var chineseMessages = map[string]string{
 	"Cognition retrieved":               "Cognition 已读取",
 	"Exploration retrieved":             "Exploration 已读取",
 	"New Cognitions retrieved":          "新增 Cognition 已读取",
-	"New Explorations retrieved":        "新开始执行的 Exploration 已读取",
+	"New Explorations retrieved":        "新增 Exploration 已读取",
 	"Quiet Explorations retrieved":      "无新增派生认知的 Exploration 已读取",
 	"Cognitions filtered by meta":       "按 Meta 筛选的 Cognition 已读取",
 	"Exploration added":                 "Exploration 已添加",

@@ -59,7 +59,7 @@ func TestGetDownstreamSummariesAcrossTasks(t *testing.T) {
 	}
 }
 
-func TestProgressAndMetaCurrentTaskScope(t *testing.T) {
+func TestProgressTaskScopeAndMetaWorkspaceScope(t *testing.T) {
 	ctx := context.Background()
 	s, oldTask, root := protocolWorkspace(t)
 	meta := `{"type":"evidence","scope":"web","a.b":"x=y","empty":""}`
@@ -73,6 +73,10 @@ func TestProgressAndMetaCurrentTaskScope(t *testing.T) {
 	}
 	oldGlobal := addGlobal()
 	oldExp := addExplorationForTest(t, s, root, "Old")
+	oldFinding, err := s.AddCognition(ctx, AddCognitionRequest{Title: "Old finding", Content: "Historical evidence", Origin: "exploration", ExplorationID: &oldExp, Meta: &meta})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.AssignExploration(ctx, oldExp, "old-agent", "output://old"); err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +122,7 @@ func TestProgressAndMetaCurrentTaskScope(t *testing.T) {
 			t.Fatal(err)
 		}
 		items := result.Data.(MetaCognitions)
-		if items.TaskID != task || len(items.Cognitions) != 2 || items.Cognitions[0].ID != global || items.Cognitions[0].ExplorationID != nil || items.Cognitions[1].ID != hint || value(items.Cognitions[1].ExplorationID) != oldExp {
+		if len(items.Cognitions) != 4 || items.Cognitions[0].ID != oldGlobal || items.Cognitions[1].ID != resultID(t, oldFinding) || value(items.Cognitions[1].ExplorationID) != oldExp || items.Cognitions[2].ID != global || items.Cognitions[2].ExplorationID != nil || items.Cognitions[3].ID != hint || value(items.Cognitions[3].ExplorationID) != oldExp {
 			t.Fatalf("incorrect meta results: %#v", items)
 		}
 		encoded, _ := json.Marshal(items.Cognitions[0])
@@ -140,6 +144,32 @@ func TestProgressAndMetaCurrentTaskScope(t *testing.T) {
 	}
 	if entries, err := os.ReadDir(s.Paths.View); !os.IsNotExist(err) && (err != nil || len(entries) != 0) {
 		t.Fatalf("queries published Views: %v %v", entries, err)
+	}
+	if _, err := s.CloseTask(ctx, "cancelled", "Done"); err != nil {
+		t.Fatal(err)
+	}
+	result, err = s.CognitionsByMeta(ctx, nil, []string{"type=evidence"})
+	if err != nil || len(result.Data.(MetaCognitions).Cognitions) != 4 {
+		t.Fatalf("historical meta query without Open Task: %#v %v", result, err)
+	}
+}
+
+func TestMetaEmptyWorkspaceWithoutOpenTask(t *testing.T) {
+	s, _ := newTestService(t)
+	ctx := context.Background()
+	if _, err := s.CognitionsByMeta(ctx, []string{"type"}, nil); errorCode(err) != "WORKSPACE_NOT_INITIALIZED" {
+		t.Fatalf("query must not initialize Workspace: %v", err)
+	}
+	if _, err := s.Init(ctx); err != nil {
+		t.Fatal(err)
+	}
+	result, err := s.CognitionsByMeta(ctx, []string{"type"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(result.Data)
+	if err != nil || string(encoded) != `{"cognitions":[]}` {
+		t.Fatalf("empty Workspace meta result: %s %v", encoded, err)
 	}
 }
 
@@ -219,14 +249,61 @@ func TestQuietExplorationsExecutionWindowAndOutputFields(t *testing.T) {
 	if err != nil || len(result.Data.(QuietExplorations).FinishedExplorations) != 0 || len(result.Data.(QuietExplorations).RunningExplorations) != 3 {
 		t.Fatalf("running-only ignored: %#v %v", result, err)
 	}
-	// Created long ago but assigned recently; finished entries remain observable.
-	result, err = s.NewExplorations(ctx, 600)
-	if err != nil || len(result.Data.(NewExplorations).Explorations) != 1 || result.Data.(NewExplorations).Explorations[0].ID != fresh {
-		t.Fatalf("creation time used instead of assignment: %#v %v", result, err)
+}
+
+func TestNewExplorationsCreationWindowAcrossStates(t *testing.T) {
+	ctx := context.Background()
+	s, _, root := protocolWorkspace(t)
+	clock := s.Clock.(*testClock)
+	old := addExplorationForTest(t, s, root, "Old creation, recent assignment")
+	clock.Advance(time.Nanosecond)
+	todo := addExplorationForTest(t, s, root, "Boundary todo")
+	clock.Advance(time.Second)
+	running := addExplorationForTest(t, s, root, "Running")
+	finished := addExplorationForTest(t, s, root, "Finished")
+	cancelled := addExplorationForTest(t, s, root, "Cancelled todo")
+	// Assignment order differs from creation order.
+	for _, id := range []string{finished, running} {
+		if _, err := s.AssignExploration(ctx, id, id, "output://"+id); err != nil {
+			t.Fatal(err)
+		}
 	}
-	result, err = s.NewExplorations(ctx, 3000)
-	if err != nil || result.Data.(NewExplorations).Explorations[0].FinishedAt == nil {
-		t.Fatalf("recently assigned finished Exp omitted: %#v %v", result, err)
+	for _, id := range []string{finished, cancelled} {
+		if _, err := s.FinishExploration(ctx, id, "cancelled", "Done"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	clock.Advance(1799 * time.Second)
+	if _, err := s.AssignExploration(ctx, old, "late", "output://late"); err != nil {
+		t.Fatal(err)
+	}
+	result, err := s.NewExplorations(ctx, 1800)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := result.Data.(NewExplorations).Explorations
+	want := []string{todo, running, finished, cancelled}
+	if len(items) != len(want) {
+		t.Fatalf("incorrect creation window: %#v", items)
+	}
+	for i, item := range items {
+		if item.ID != want[i] || item.CreatedAt == "" {
+			t.Fatalf("incorrect creation order/timestamp: %#v", items)
+		}
+	}
+	if items[0].AssignedAt != nil || items[1].AssignedAt == nil || items[2].FinishedAt == nil || items[3].AssignedAt != nil || items[3].FinishedAt == nil {
+		t.Fatalf("incorrect execution timestamps: %#v", items)
+	}
+	encoded, _ := json.Marshal(items[0])
+	var fields map[string]any
+	_ = json.Unmarshal(encoded, &fields)
+	if len(fields) != 3 || fields["created_at"] == nil {
+		t.Fatalf("Todo must have creation time and omit execution timestamps: %s", encoded)
+	}
+	clock.Advance(time.Nanosecond)
+	result, err = s.NewExplorations(ctx, 1800)
+	if err != nil || len(result.Data.(NewExplorations).Explorations) != 3 || result.Data.(NewExplorations).Explorations[0].ID != running {
+		t.Fatalf("fractional creation boundary: %#v %v", result, err)
 	}
 }
 
@@ -258,7 +335,6 @@ func TestProgressValidationAndFractionalBoundaries(t *testing.T) {
 		func() (Result, error) { return s.NewCognitions(ctx, 600) },
 		func() (Result, error) { return s.NewExplorations(ctx, 600) },
 		func() (Result, error) { return s.QuietExplorations(ctx, 1200, false) },
-		func() (Result, error) { return s.CognitionsByMeta(ctx, []string{"type"}, nil) },
 	} {
 		if _, err := query(); errorCode(err) != "NO_OPEN_TASK" {
 			t.Fatalf("query without open Task accepted: %v", err)
