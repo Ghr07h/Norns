@@ -402,9 +402,11 @@ Status/Trace 的 YAML、JSON 和 Markdown 使用同一中间模型。应用层�
 
 Markdown 的一级标题为 Status View / Trace View，二级标题沿用原字段名并将首字母大写；graph / related_subgraph 分别替换为 Status / Trace。Task 首先引用显示 ID，随后为 **Purpose** 和引用正文。Tasks 列表中的每个 Task 使用同样排版，其他顶级字段顺序保持原样。
 
-Markdown 在第一个顶级字段之后固定插入第二个二级章节 `## Graph`：Status 的顺序为 Task / Tasks、Graph、Status…；Trace 为 Current_exploration、Graph、Parent_task、Trace…。Graph 是原逻辑图的紧凑索引，内部为 `### Cognitions` 和 `### Explorations`，均使用 text 代码块逐行输出：`cog_id: title <- exp_id` 与 `exp_id: (status) title <- ['cog_id', ...]`。Task-init Cog 仅输出 id 和 title，不把 Task 来源引用画成图边；用户全局认知和探索提示不加入 Cognitions 索引，来源列表仍保留它们的真实 ID。节点顺序来自逻辑投影，sources 保留有序输入；Trace 索引只遍历 related_subgraph，不通过标题索引扩展节点或补入旁支。
+Markdown 在第一个顶级字段之后固定插入第二个二级章节 `## Graph`：Status 的顺序为 Task / Tasks、Graph、Status…；Trace 为 Current_exploration、Graph、Parent_task、Trace…。Graph 是原逻辑图的紧凑索引，内部为 `### Cognitions` 和 `### Explorations`，均使用 text 代码块逐行输出：`cog_id: title <- exp_id` 与 `exp_id: (status) title <- ['cog_id', ...]`。在 `### Cognitions` 标题下先用引用段落说明：`<-` 表示该 Cognition 由右侧对应的 Exploration 产出。在 `### Explorations` 标题下先用引用段落说明：`<-` 表示依据右侧列出的 Cognition 提出该 Exploration。Task-init Cog 仅输出 id 和 title，不把 Task 来源引用画成图边；用户全局认知和探索提示不加入 Cognitions 索引，来源列表仍保留它们的真实 ID。节点顺序来自逻辑投影，sources 保留有序输入；Trace 索引只遍历 related_subgraph，不通过标题索引扩展节点或补入旁支。
 
 Graph 不输出正文、时间、meta 或 retry 关系，空集合在代码块中显示 []。标题的换行和制表符折叠为空格，代码围栏长度根据正文中的反引号动态选择，避免标题改变章节结构。索引仅补充概览，不替代后续完整的 Status / Trace 内容或改变 YAML / JSON。
+
+`## Status` 标题下先用引用段落说明：Exploration 按创建时间先后排列；派生 Cognition 展示在产出它的 Exploration 下。
 
 Status / Trace 章节先在 `### Task-Init Cognitions` 下以 `#### id - title` 保留逻辑投影中的所有 Task-init Cog，非空时才输出该子节。随后按创建时间和 ID 稳定排序展开 Exploration，标题为 `### exp id - title`。Exp 的元数据（含有序 sources、状态、已有的 retry / outcome / finished_at 及补充的 created_at）为一个无序列表，之后显示 **Content** 和引用正文。用一次遍历将原投影图内的派生认知按 origin_ref 分组，逐个在来源 Exp 下输出 `#### cog id - title`、元数据列表及 **Content** 正文，之后以相同形式输出该 Exp 的全部用户提示。两组各自保持认知创建顺序；认知元数据增加 origin 标签以区分 exploration 与 user，Trace 仍不输出 task_purpose_relevant。
 

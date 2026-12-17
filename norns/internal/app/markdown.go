@@ -55,6 +55,9 @@ func encodeMarkdownView(view any, name string, all loaded) ([]byte, error) {
 				markdownTask(&out, task)
 			}
 		case "graph", "related_subgraph":
+			if key == "graph" {
+				out.WriteString("> Exploration 按创建时间先后排列；派生 Cognition 展示在产出它的 Exploration 下。\n\n")
+			}
 			context.graph(&out, value)
 		case "global_hints":
 			if len(value.Content) == 0 {
@@ -217,6 +220,7 @@ func (context markdownContext) taskCognitions(out *strings.Builder, graph *yaml.
 func (context markdownContext) graphSummary(out *strings.Builder, graph *yaml.Node) {
 	markdownHeading(out, 2, "Graph")
 	markdownHeading(out, 3, "Cognitions")
+	out.WriteString("> `<-` 表示该 Cognition 由右侧对应的 Exploration 产出。\n\n")
 	var rows strings.Builder
 	for _, node := range markdownField(graph, "cognitions").Content {
 		id := markdownField(node, "id").Value
@@ -229,6 +233,7 @@ func (context markdownContext) graphSummary(out *strings.Builder, graph *yaml.No
 	}
 	markdownTextBlock(out, rows.String())
 	markdownHeading(out, 3, "Explorations")
+	out.WriteString("> `<-` 表示依据右侧列出的 Cognition 提出该 Exploration。\n\n")
 	rows.Reset()
 	for _, node := range markdownField(graph, "explorations").Content {
 		id := markdownField(node, "id").Value

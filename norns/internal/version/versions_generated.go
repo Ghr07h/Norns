@@ -1,7 +1,7 @@
 package version
 
 const (
-	ProductVersion  = "0.3.4"
+	ProductVersion  = "0.4.1"
 	ProtocolVersion = 3
 	SchemaVersion   = 13
 )

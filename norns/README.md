@@ -289,7 +289,9 @@ cog_4: Finding <- exp_1
 exp_1: (running) Inspect <- ['cog_1', 'cog_2']
 ~~~
 
-Task 初始认知只显示 ID 和标题，不追加 Task 来源箭头；摘要不包含正文和时间。节点范围与 YAML / JSON 的逻辑图一致，用户提示仍在后面的对应位置展开，Trace 不收录额外节点。后面的详细列表继续保留。
+在 `### Cognitions` 标题下先用引用段落说明：`<-` 表示该 Cognition 由右侧对应的 Exploration 产出。在 `### Explorations` 标题下先用引用段落说明：`<-` 表示依据右侧列出的 Cognition 提出该 Exploration。Task 初始认知只显示 ID 和标题，不追加 Task 来源箭头；摘要不包含正文和时间。节点范围与 YAML / JSON 的逻辑图一致，用户提示仍在后面的对应位置展开，Trace 不收录额外节点。后面的详细列表继续保留。
+
+`## Status` 标题下先用引用段落说明：Exploration 按创建时间先后排列；派生 Cognition 展示在产出它的 Exploration 下。
 
 `## Status` / `## Trace` 按创建顺序以 `### exp id - title` 展开探索，每个探索先显示元数据无序列表，再显示 **Content** 和引用正文。其下先按 `#### cog id - title` 显示已收录的派生认知，再以同样形式显示用户提示；每条认知同样先元数据、后正文，Origin 标识来源。Task 初始认知在该章节开头的 `### Task-Init Cognitions` 中以四级标题保留。全局用户认知仍在 `## Global_hints` 独立展示。
 

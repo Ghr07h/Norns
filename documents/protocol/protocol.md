@@ -282,8 +282,9 @@ Status View 和 Trace View 是结构化 View，使用英文 `snake_case` 字段�
 Status / Trace 可使用 YAML（默认）、JSON 或 Markdown 表示同一逻辑投影。下文的字段位置与精简字段规则直接适用于 YAML / JSON；Markdown 使用以下阅读结构，不改变认知和探索的收录范围、来源、排序和条件省略语义：
 
 - 一级标题为 `# Status View` / `# Trace View`。二级标题沿用顶级字段名并将首字母大写，但 graph / related_subgraph 分别改为 `## Status` / `## Trace`。
-- Markdown 的第二个二级章节固定为 `## Graph`，是同一逻辑图的紧凑索引，包含 `### Cognitions` 和 `### Explorations`，各用文本代码块逐行列出节点。Cog 行为 `cog_id: title`，派生认知追加 ` <- exp_id`；Task-init 不追加 Task 来源箭头。Exp 行为 `exp_id: (status) title <- ['cog_id', ...]`，sources 保留原顺序。该索引仅遍历原 graph / related_subgraph 中的 cognitions 与 explorations，不将图外用户认知复制为图内节点，不扩大 Trace 收录范围；不包含正文、时间、meta 或 retry 连线。空集合显示 []。后面的详细 Status / Trace、全局认知及用户提示继续按原规则展开。
+- Markdown 的第二个二级章节固定为 `## Graph`，是同一逻辑图的紧凑索引，包含 `### Cognitions` 和 `### Explorations`，各用文本代码块逐行列出节点。Cog 行为 `cog_id: title`，派生认知追加 ` <- exp_id`；Task-init 不追加 Task 来源箭头。Exp 行为 `exp_id: (status) title <- ['cog_id', ...]`，sources 保留原顺序。在 `### Cognitions` 标题下先用引用段落说明：`<-` 表示该 Cognition 由右侧对应的 Exploration 产出。在 `### Explorations` 标题下先用引用段落说明：`<-` 表示依据右侧列出的 Cognition 提出该 Exploration。该索引仅遍历原 graph / related_subgraph 中的 cognitions 与 explorations，不将图外用户认知复制为图内节点，不扩大 Trace 收录范围；不包含正文、时间、meta 或 retry 连线。空集合显示 []。后面的详细 Status / Trace、全局认知及用户提示继续按原规则展开。
 - `## Task` 首先用引用段落记录 Task ID，然后显示加粗的 Purpose 标题和引用正文；无单个 Task 时，Tasks 中的每个 Task 使用相同形式。
+- `## Status` 标题下先用引用段落说明：Exploration 按创建时间先后排列；派生 Cognition 展示在产出它的 Exploration 下。
 - Status / Trace 章节内，先将已收录的 Task-init Cognition 放入 `### Task-Init Cognitions`，逐条以 `#### cog id - title` 展开；没有此类认知时省略该子节。随后按创建顺序逐个显示 `### exp id - title`，先列元数据无序列表，再显示加粗的 Content 标题和引用正文。
 - 每个 Exp 下面，先将逻辑投影已收录的派生认知以 `#### cog id - title` 展开，再以同样形式显示该 Exp 的用户提示；两组各自保留创建顺序。认知先列正文之外的元数据，再显示 Content 标题和引用正文，使用 origin 区分探索发现与用户提示。不得为排版而补入 Trace 原未收录的派生产出或祖先之外的探索。
 - Markdown 可从同一生成快照补充认知 / 探索标题、来源类别及探索创建时间，供标题和元数据展示；图内认知的非空 `meta` 在正文之前以格式化 JSON 代码块展示，空对象省略，不从快照额外补入图外认知的 `meta`。全局用户认知继续独立放在 Global_hints，探索用户提示继续只在所属 Exp 下出现。

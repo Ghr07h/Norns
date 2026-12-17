@@ -12,6 +12,8 @@
 
 ### Cognitions
 
+> `<-` 表示该 Cognition 由右侧对应的 Exploration 产出。
+
 ```text
 cog_1: Subject information
 cog_4: Finding <- exp_1
@@ -19,11 +21,15 @@ cog_4: Finding <- exp_1
 
 ### Explorations
 
+> `<-` 表示依据右侧列出的 Cognition 提出该 Exploration。
+
 ```text
 exp_1: (running) Inspect <- ['cog_1', 'cog_2']
 ```
 
 ## Status
+
+> Exploration 按创建时间先后排列；派生 Cognition 展示在产出它的 Exploration 下。
 
 ### Task-Init Cognitions
 

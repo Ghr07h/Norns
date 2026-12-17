@@ -1,7 +1,7 @@
 {
   "protocol": 3,
   "norns": {
-    "version": "0.3.4",
+    "version": "0.4.1",
     "support_protocol": 3,
     "database_schema": 13
   },

@@ -68,7 +68,7 @@ func TestMarkdownEmptyViewsAndInvalidFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"## Tasks\n\n`[]`", "## Graph\n\n### Cognitions\n\n```text\n[]\n```\n\n### Explorations\n\n```text\n[]\n```", "## Global_hints\n\n`[]`", "## Running_explorations\n\n| id | title | duration_seconds |\n| --- | --- | --- |"} {
+	for _, want := range []string{"## Tasks\n\n`[]`", "## Graph\n\n### Cognitions\n\n> `<-` 表示该 Cognition 由右侧对应的 Exploration 产出。\n\n```text\n[]\n```\n\n### Explorations\n\n> `<-` 表示依据右侧列出的 Cognition 提出该 Exploration。\n\n```text\n[]\n```", "## Global_hints\n\n`[]`", "## Running_explorations\n\n| id | title | duration_seconds |\n| --- | --- | --- |"} {
 		if !strings.Contains(string(content), want) {
 			t.Fatalf("missing empty list %q: %s", want, content)
 		}
@@ -144,7 +144,7 @@ func TestMarkdownExplorationLayoutAndEnrichedSummaries(t *testing.T) {
 	if !strings.Contains(text, "## Task\n\n> `"+task+"`\n\n**Purpose**\n\n> Investigate") {
 		t.Fatalf("wrong Task layout: %s", text)
 	}
-	assertOrdered(t, text, "## Status\n", "### `"+first+"` - First direction", "#### `"+finding+"` - Finding", "#### `"+unrelated+"` - Finding", "#### `"+hint+"` - User input", "### `"+secondID+"` - Second direction", "#### `"+last+"` - Finding")
+	assertOrdered(t, text, "## Status\n", "> Exploration 按创建时间先后排列；派生 Cognition 展示在产出它的 Exploration 下。", "### `"+first+"` - First direction", "#### `"+finding+"` - Finding", "#### `"+unrelated+"` - Finding", "#### `"+hint+"` - User input", "### `"+secondID+"` - Second direction", "#### `"+last+"` - Finding")
 	for _, id := range []string{first, secondID} {
 		start := strings.Index(text, "### `"+id+"`")
 		if start < 0 {
