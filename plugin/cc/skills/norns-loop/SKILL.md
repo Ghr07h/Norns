@@ -66,18 +66,18 @@ Runtime 角色必须显式执行两侧动作，两类动作不会自动替代或
 - `task.reopen`：重新打开指定的 Closed Task，保留既有协议状态，但不恢复已取消的 Exploration。
 - `task.close`：关闭 Open Task、取消剩余 Todo&Running Exploration，并取消 Runtime 占用。
 - `cognition.add`：创建不可变 Cognition。可以由 Coordinator 和 Explorer 调用：Coordinator 根据用户输入创建全局断言认知或探索断言认知，用于记录用户提示或要求；Explorer 根据探索过程创建探索派生认知，记录可复用信息。
-- `cognition.get`：获取指定的 Cognition 的详细信息，支持整个 Workspace 状态记录中的历史认知，不要求存在 Open Task。
-- `cognition.meta`：按领域 Meta 的键存在或键值精确匹配筛选整个 Workspace 状态记录中的认知，不要求存在 Open Task。
+- `cognition.get`：获取指定的 Cognition 的详细信息，支持整个 Workspace 状态记录中的历史认知。
+- `cognition.meta`：按领域 Meta 的键存在或键值精确匹配筛选整个 Workspace 状态记录中的认知。
 - `exploration.add`：在需要进行新的探索时创建一个新探索方向。
 - `exploration.retry`：在需要重试已有探索时，复制指定探索的标题内容与依据来源创建一个新探索方向。此探索与原探索可被 Trace View 通过 retry 链关联用户探索提示与派生认知。
 - `exploration.assign`：把 Todo Exploration 登记为 Running，并记录 Explorer 的 SubAgent ID `explorer_id` 和 Transcript 路径 `output_ref`；该动作只登记协议状态不实际启动 Explorer，应在 SubAgent 创建后根据返回结果进行登记
 - `exploration.finish`：将指定的 Exploration 登记为完成；Todo Exploration 登记后将以 `cancelled` 结束。可以由 Coordinator 和 Explorer 调用：Explorer 在返回前登记执行结果；Coordinator 在外部终止 Explorer SubAgent 后登记取消结果。此动作只登记协议状态不实际停止 Explorer。
-- `exploration.get`：获取指定的 Exploration 的详细信息，包括派生 Cognition 的 id/title 摘要；支持整个 Workspace 状态记录中的历史探索，不要求存在 Open Task。
+- `exploration.get`：获取指定的 Exploration 的详细信息，包括派生 Cognition 的 id/title 摘要；支持整个 Workspace 状态记录中的历史探索。
 - `progress.todo-explorations`：列出当前未分配 Explorer 的 Todo Explorations。
 - `progress.running-explorations`：列出当前执行中的 Running Explorations 及其对应的 SubAgent ID。
 - `progress.new-cognitions`：查看当前 Open Task 最近新增的认知，默认 600 秒，包括用户断言和派生发现。
 - `progress.new-explorations`：查看当前 Open Task 最近新增的探索，按创建时间统计，默认 1800 秒，包含 Todo、Running 和 Finished。
-- `progress.quiet-explorations`：查看当前 Open Task 持续无新增派生认知的探索，默认列出 1200 秒内无新增派生认知的探索，包含运行中和已经结束的探索。
+- `progress.quiet-explorations`：查看当前 Open Task 持续无新增派生认知的探索，默认列出 1200 秒内无新增派生认知的探索，包含 Running 和 Finished。
 - `view.status`：生成当前 Subject 的全局视图，一般由 Decider 调用。
 - `view.trace`：生成指定 Exploration 的最小化上下文，一般由对应的 Explorer 调用。
 - `view.visual`：生成当前 Subject 的可视化快照 HTML，一般由用户在 Runtime 外调用。
