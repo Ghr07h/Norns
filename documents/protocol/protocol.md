@@ -547,7 +547,7 @@ Running 计算到查询时刻；Finished 计算到 `finished_at`，并额外要�
 
 结果先给出 `running_explorations`，每项包含 `id`、`content`、`assigned_at`、`no_output_duration_seconds`；再给出 `finished_explorations`，每项包含 `id`、`title`、`assigned_at`、`finished_at`、`no_output_duration_seconds`。两类在累计派生认知数量大于零时输出 `derived_cognition_count`，为零时省略。各组按探索创建时间及数字 ID 升序排列，空列表为 `[]`。无产出只表示协议记录，不证明实际执行单元失活，不自动触发终止或 retry。
 
-三个时间观察动作必须使用固定的 `as_of`，在结果中提供当前 `task_id`、`as_of`、窗口起点 `since` 和 `seconds`，比较窗口包含两个端点。时间单位为正整数秒，新增 Cog 默认 600 秒，新增 Exp 默认 1800 秒，Quiet 默认 1200 秒。读取不得修改协议状态、生成 View 或静默截断结果。
+三个时间观察动作必须使用固定的 `as_of`，在结果中提供当前 `task_id`、`as_of`、窗口起点 `since` 和 `seconds`，比较窗口包含两个端点。时间单位为正整数秒，新增 Cog 默认 600 秒，新增 Exp 默认 1800 秒，Quiet 默认 900 秒。读取不得修改协议状态、生成 View 或静默截断结果。
 
 ### 4.6 View 动作
 

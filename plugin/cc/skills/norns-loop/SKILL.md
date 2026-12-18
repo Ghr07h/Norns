@@ -77,7 +77,7 @@ Runtime 角色必须显式执行两侧动作，两类动作不会自动替代或
 - `progress.running-explorations`：列出当前执行中的 Running Explorations 及其对应的 SubAgent ID。
 - `progress.new-cognitions`：查看当前 Open Task 最近新增的认知，默认 600 秒，包括用户断言和派生发现。
 - `progress.new-explorations`：查看当前 Open Task 最近新增的探索，按创建时间统计，默认 1800 秒，包含 Todo、Running 和 Finished。
-- `progress.quiet-explorations`：查看当前 Open Task 持续无新增派生认知达到指定时长的探索，默认阈值为 1200 秒；包含符合条件的 Running 和最近 1200 秒内结束的 Finished，不包含从未 assign 的 Todo。可用 `--running-only` 仅查询 Running。
+- `progress.quiet-explorations`：查看当前 Open Task 持续无新增派生认知达到指定时长的探索，默认阈值为 900 秒；包含符合条件的 Running 和最近 900 秒内结束的 Finished，不包含从未 assign 的 Todo。可用 `--running-only` 仅查询 Running。
 - `view.status`：生成当前 Subject 的全局视图，一般由 Decider 调用。
 - `view.trace`：生成指定 Exploration 的最小化上下文，一般由对应的 Explorer 调用。
 - `view.visual`：生成当前 Subject 的可视化快照 HTML，一般由用户在 Runtime 外调用。
@@ -174,9 +174,9 @@ norns progress new-cognitions [--seconds 600]
 norns progress new-explorations [--seconds 1800]
 
 # 查看当前 Open Task 最近持续无新增派生 Cog 的 Exp
-## 默认无产出阈值为 1200 秒，包含已结束但符合阈值的 Exp；使用 --running-only 参数只看运行中的 Exp
+## 默认无产出阈值为 900 秒，包含已结束但符合阈值的 Exp；使用 --running-only 参数只看运行中的 Exp
 ## 起点为 assigned_at 和最后派生产出时间的较晚者；用户 hints 不刷新计时；已结束探索的未产出派生认知时长截止于 finished_at
-norns progress quiet-explorations [--seconds 1200] [--running-only]
+norns progress quiet-explorations [--seconds 900] [--running-only]
 
 # 读取指定 Exp 的完整详情
 norns exploration get --exploration EXP_ID
@@ -272,7 +272,7 @@ Norns Coordinator 基于事件驱动调度，不划分固定的 Decide/Explore �
 
 ### 探索撞墙场景
 
-- Coordinator 可通过 `progress.quiet-explorations --running-only` 确认是否存在长时间（默认为 1200s）未产出新派生认知的进行中探索，此类情况可能源于探索方向决策失误或探索执行思路不当。
+- Coordinator 可通过 `progress.quiet-explorations --running-only` 确认是否存在长时间（默认为 900s）未产出新派生认知的进行中探索，此类情况可能源于探索方向决策失误或探索执行思路不当。
 - 若发现此类探索，Coordinator 会向对应 Explorer 发送消息，询问本次 Exploration 是否仍有必要继续；如无必要，要求 Explorer 尽快以 `inconclusive` 状态结束。无新派生认知只是问询线索，不自动证明探索失败或方向无价值，也不据此调用 Decider 进行中止/干预决策。
 - Explorer 结合实际进展、剩余探索空间和预期产出判断：仍值得继续时回复具体理由；已做合理尝试、证据不足且没有继续价值时，先结算有价值的 Cognition，再以 `inconclusive` 正常结束。已有明确结论或发生执行异常时，仍须按实际结果登记，不以 `inconclusive` 掩盖其他结果。
 - Explorer 回复继续探索时，Coordinator 将忽略后续此探索的探索撞墙问讯。

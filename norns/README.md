@@ -248,12 +248,12 @@ norns progress todo-explorations
 norns progress running-explorations
 norns progress new-cognitions [--seconds 600]
 norns progress new-explorations [--seconds 1800]
-norns progress quiet-explorations [--seconds 1200] [--running-only]
+norns progress quiet-explorations [--seconds 900] [--running-only]
 ~~~
 
 旧 `exploration todo` / `exploration running` 入口已移除，不保留别名。上述五个 progress 命令均只查询当前 Open Task；无 Open Task 时返回 `NO_OPEN_TASK`。认知归属按创建时的 Task 判断，全局用户认知虽然 `task_id` 为空，仍按其来源 Task 收录；不会混入旧 Task 的认知或复用的旧 Task-init。针对历史 Exp 新增的当前 Task 用户提示也归当前 Task。Cognition / Exploration 的只读查询面向整个 Workspace 状态记录：get 按 ID 读取实体及其直接关系，cognition meta 筛选所有认知，均支持历史 Task 且不要求存在 Open Task。
 
-Todo / Running 保留原查询内容。后三个观察命令的 `--seconds` 为正整数秒，分别默认 600、1800、1200；不接受 `5m` 等单位后缀。结果附带当前 `task_id`、固定查询时刻 `as_of`、窗口起点 `since` 和 `seconds`，时间窗口包含两个端点：
+Todo / Running 保留原查询内容。后三个观察命令的 `--seconds` 为正整数秒，分别默认 600、1800、900；不接受 `5m` 等单位后缀。结果附带当前 `task_id`、固定查询时刻 `as_of`、窗口起点 `since` 和 `seconds`，时间窗口包含两个端点：
 
 - `new-cognitions` 按 `created_at` 返回新增 Cog，包含所有来源；每项为 `id`、`title`、`origin`、`created_at`。
 - `new-explorations` 按 `created_at` 返回新创建的 Exp，包含 Todo、Running 和 Finished，不要求已经 assign。每项为 `id`、`title`、`created_at` 及已有的 `assigned_at`、`finished_at`。

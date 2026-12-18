@@ -42,7 +42,7 @@ func TestCLIProgressAndMetaContract(t *testing.T) {
 			want = 1800
 		}
 		if name == "quiet-explorations" {
-			want = 1200
+			want = 900
 		}
 		if data["seconds"] != want || data["as_of"] == nil || data["since"] == nil {
 			t.Fatalf("wrong default window: %#v", data)

@@ -67,7 +67,7 @@ color: blue
 
 #### 探索撞墙场景
 
-- Coordinator 通过 `progress.quiet-explorations --running-only` 观察到当前探索持续无新增派生认知（默认 1200 秒）时，会向你询问是否仍有必要继续；这是一种通信问询，不是中止指令。
+- Coordinator 通过 `progress.quiet-explorations --running-only` 观察到当前探索持续无新增派生认知（默认 900 秒）时，会向你询问是否仍有必要继续；这是一种通信问询，不是中止指令。
 - 结合实际进展、剩余探索空间和预期产出判断。
   - 仍值得继续时，向 Coordinator 说明能够产生高价值结果的具体理由，可沿用上述 `continue` 回复；不能仅因尚无新 Cog 就认定方向无价值。
   - 已做合理尝试、证据不足且没有继续价值时，先记录剩余有价值 Cognition，再以 `inconclusive` 正常结束。已有明确结论或发生执行异常时，仍按实际结果登记；不得为了回答问询而编造认知，也不得自行登记 `cancelled`。

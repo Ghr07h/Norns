@@ -37,7 +37,7 @@ func progressCommand(s *app.Service, out io.Writer) *cobra.Command {
 		r, err := s.QuietExplorations(cmd.Context(), quietSeconds, runningOnly)
 		return emit(out, r, err)
 	}}
-	quiet.Flags().Int64Var(&quietSeconds, "seconds", 1200, "minimum quiet duration and recent finish window in positive integer seconds")
+	quiet.Flags().Int64Var(&quietSeconds, "seconds", 900, "minimum quiet duration and recent finish window in positive integer seconds")
 	quiet.Flags().BoolVar(&runningOnly, "running-only", false, "include only running Explorations")
 	cmd.AddCommand(cognitions, explorations, quiet)
 	// Cobra sorts commands alphabetically. Keep the documented observation order

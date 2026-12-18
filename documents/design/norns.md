@@ -100,7 +100,7 @@ get 响应使用嵌入实体的查询 DTO，不将只读摘要加入持久化实
 
 Progress 帮助和文档按 todo-explorations、running-explorations、new-cognitions、new-explorations、quiet-explorations 的顺序介绍。Todo / Running 复用原 ListExplorations；旧命令移除。Progress 和 cognition meta 使用共享生命周期锁、单次已校验的只读事务。Progress 必须存在 Open Task，cognition meta 查询整个 Workspace 状态记录且不要求存在 Open Task。Progress 的 Task Cog 查询包含 task_id 等于当前 Task 的认知，以及 task_id 为空但 origin_task_id 指向当前 Task 的全局用户认知；按实体引入归属，不自动扩展历史 Task 或继承的旧 Task-init。
 
-时间参数使用正整数秒，new-cognitions 默认 600，new-explorations 默认 1800，quiet-explorations 默认 1200；拒绝零、负数和超过 duration 可表达范围的值。单次查询固定 as_of，以真正解析的 UTC 时间比较，避免 RFC3339 小数秒的字符串排序问题。新增认知和探索均按 created_at；新增探索包含 Todo、Running 和 Finished，输出 created_at 及已有的 assigned_at / finished_at。Progress 返回窗口、Task 和实体摘要。
+时间参数使用正整数秒，new-cognitions 默认 600，new-explorations 默认 1800，quiet-explorations 默认 900；拒绝零、负数和超过 duration 可表达范围的值。单次查询固定 as_of，以真正解析的 UTC 时间比较，避免 RFC3339 小数秒的字符串排序问题。新增认知和探索均按 created_at；新增探索包含 Todo、Running 和 Finished，输出 created_at 及已有的 assigned_at / finished_at。Progress 返回窗口、Task 和实体摘要。
 
 Quiet 的起点为 assigned_at 与最后派生产出时间中较晚者，用户提示不计入派生产出。Running 计算到 as_of，Finished 计算到 finished_at；Finished 还须位于本次最近窗口内。达到阈值才收录，未 assign 的取消 Todo 不收录。两个结果数组先 running 后 finished：前者含 id/content/assigned_at/no_output_duration_seconds，后者含 id/title/assigned_at/finished_at/no_output_duration_seconds；大于零时提供 derived_cognition_count。--running-only 默认 false。
 

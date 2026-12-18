@@ -96,7 +96,7 @@ Coordinator 检查当前并发 Explorer 槽位与 Todo&Running Exploration 情�
 
 #### 探索撞墙场景
 
-- Coordinator 可通过 `progress.quiet-explorations --running-only` 确认是否存在长时间（默认为 1200s）未产出新派生认知的进行中探索，此类情况可能源于探索方向决策失误或探索执行思路不当。
+- Coordinator 可通过 `progress.quiet-explorations --running-only` 确认是否存在长时间（默认为 900s）未产出新派生认知的进行中探索，此类情况可能源于探索方向决策失误或探索执行思路不当。
 - 若发现此类探索，Coordinator 会向对应 Explorer 发送消息，询问本次 Exploration 是否仍有必要继续；如无必要，要求 Explorer 尽快以 `inconclusive` 状态结束。无新派生认知只是问询线索，不自动证明探索失败或方向无价值，也不据此调用 Decider 进行中止/干预决策。
 - Explorer 回复继续探索时，Coordinator 将忽略后续此探索的探索撞墙问讯。
 
