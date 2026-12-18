@@ -122,9 +122,11 @@ Norns Runtime 外部停止时，nornsd 先停止 Agent/Explorer 写入，再在�
 | `AGENT_NORNS_MAX_CONCURRENT_EXPLORATIONS` | 正整数，默认 `3`。 |
 | `AGENT_NORNS_EXPLORATION_TIMEOUT_SECONDS` | 正整数，默认 `1200` 秒。 |
 | `AGENT_NORNS_ALLOW_HUMAN_INTERVENTION` | 默认 false。 |
+| `AGENT_NORNS_DECIDER_MODEL` | Norns 模式：非空时覆盖匹配名称的 Decider SubAgent 模型。 |
+| `AGENT_NORNS_DECISION_ADVISORS` | Norns 模式：顾问 file/model 列表；缺省、空字符串或空列表停用。 |
 | `AGENT_MAINAGENT_FILE` | 两种模式通用的 Main Agent Markdown 文件绝对路径；默认空。除非了解影响，否则不要改动。 |
 | `AGENT_NORNS_EXTENDS_AGENTS_DIR` | Norns 模式：沿用原领域元数据与知识拼接逻辑，基于通用角色生成领域角色。 |
-| `AGENT_NORNS_CUSTOM_AGENTS_DIR` | Norns 模式：完整自定义的 Norns 角色 Agent Markdown，原样复制并按名称加入 Coordinator 白名单。 |
+| `AGENT_NORNS_CUSTOM_AGENTS_DIR` | Norns 模式：完整自定义的 Norns 角色 Agent Markdown，按名称加入 Coordinator 白名单，Decider 可按模型/顾问配置定向改写。 |
 | `AGENT_NORNS_CUSTOM_SKILLS_DIR` | Norns 模式：复制到 Norns Plugin 的自定义 Skill。 |
 | `AGENT_CUSTOM_AGENTS_DIR` / `AGENT_CUSTOM_SKILLS_DIR` | 普通模式：生成独立 custom Plugin 的资源。 |
 | `AGENT_CUSTOM_PLUGIN_DIRS` | 仅普通模式：按声明顺序复制到 Runtime 后加载的外部 Plugin 目录列表。 |
@@ -162,21 +164,37 @@ Runtime 的 `configs/nornsd.yaml` 保存包含 SERVICE 与 AGENT 字段的全量
 
 ### 4.2 完整自定义 Norns 角色
 
-`AGENT_NORNS_CUSTOM_AGENTS_DIR` 下的 `.md` 为完整 Claude Code Plugin Agent 定义，使用 YAML frontmatter 记录 name、description、tools 及其他 Agent 配置。角色内容由提供方保证符合 Norns 协议；nornsd 不拼接通用角色正文、不改写其工具或其他 frontmatter。
+`AGENT_NORNS_CUSTOM_AGENTS_DIR` 下的 `.md` 为完整 Claude Code Plugin Agent 定义，使用 YAML frontmatter 记录 name、description、tools 及其他 Agent 配置。角色内容由提供方保证符合 Norns 协议；nornsd 不拼接通用角色正文；仅按下述可选 Decider 模型和顾问占位符规则定向更新 frontmatter 及注入块。
 
 发布时复制到 norns-plugin/agents/，解析 frontmatter.name 并以 `norns:<name>` 加入 Coordinator 的 `Agent(...)` 白名单。文件名或 Agent 名不得覆盖/重复内置角色及自动生成的领域角色，保留现有名称校验与冲突检查。
+
+#### Decider 模型与高阶辅助顾问
+
+`AGENT_NORNS_DECIDER_MODEL` 非空时覆盖全部名称为 `decider` 或 `decider-for-<非空领域>` 的 SubAgent 的 model，包括内置、extends 派生及 custom 角色；Explorer 使用 `explorer` / `explorer-for-<领域>` 约定。缺省或空字符串不改原模型，自定义 Main Agent 不参与此覆盖。CC 的 opus/sonnet/haiku 别名映射到默认主模型，指定独立模型时应使用网关支持的实际模型名称。
+
+`AGENT_NORNS_DECISION_ADVISORS` 是 `{file, model?}` 列表；file 为完整 Agent Markdown 的绝对路径，必须是普通 `.md` 文件且不是符号链接。name/description 取自 YAML frontmatter，名称不能与已有 Agent 冲突或冒充 Coordinator/Decider/Explorer；model 缺省或为空时使用合并后的 `AGENT_LLM_MODEL`，不继承 Decider 模型覆盖。缺省、`[]` 和 `""` 均停用，其他类型、null 或未知字典字段报错。
+
+仅名称匹配且正文包含 `{{NORNS_DECIDE_ADVISORS}}` 的 Decider 才注入顾问说明和 Agent 工具。启用时占位符替换为调用说明及 `norns:<name>` / description 列表；停用时替换为“本次执行不启用高阶辅助顾问机制。”，不新增工具或 Hook。无占位符的自定义 Decider 仍可应用模型覆盖。改写只发生在 Runtime Plugin 副本中，源文件保持独立。顾问不加入 Coordinator 常规白名单。
+
+至少一个 Decider 启用顾问时，Linux/macOS Plugin 注册独立 sh/awk PreToolUse Hook，解析真实 JSON 结构，使用顶层 agent_type 识别调用者、tool_input.subagent_type 识别目标，规范化可选 norns: 前缀。Decider 只能调用配置顾问，其他角色不能调用顾问，Coordinator 正常派发不受影响。顾问工具强制为 Read/Bash，并移除源定义的自动 Skill、MCP、Hook、memory、isolation 和 permissionMode 配置（含 YAML 合并继承项）；Bash 仅允许内置 Norns 只读查询（workspace check、task list、cognition get/meta、exploration get、progress 五项、view status/trace、version/help），拒绝写命令、扩展、解释器、shell 组合、重定向及展开。允许生成 `.norns/view/` 缓存。Windows 目前拒绝启用顾问，避免发布未受保护的角色。
+
+Decider 完整读图后观察近期 Exp/Cog，写出引用真实记录的证据链，并评估当前成果和历史方向，再形成决策概述。顾问按需仅接收概述，自行查询上下文，输出形式不限；咨询失败时依据可用证据继续。无顾问时概述即最终决策，有顾问时咨询后再形成最终决策，然后才 add/retry。证据链及顾问回复不新增协议实体或 Cognition。
+
+Coordinator 周期性等待，单次沉睡不超过 90 秒；重要事件及时响应，之后巡检协议进度、实际角色状态与空位，禁止读取运行中角色的过程输出。通过 `progress.quiet-explorations --running-only` 对持续无新增派生认知的 Running Exp（默认 1200 秒）发起撞墙问询；Explorer 判断继续价值，回复继续后该 Exp 不再收到撞墙问询，原有超时规则仍有效。没有继续价值且证据不足时，由 Explorer 结算认知并以 inconclusive 正常结束。该改动只增加通信场景，不单独触发 N=0 方向复核，也不增加中止/干预决策；Decider 在正常决策时自行观察撞墙情况并调整后续投入。用户提示、超高价值发现、并行通信与状态恢复继续按原规则执行。
+
+这两个非空配置仅适用于 Norns 模式，且与 `AGENT_REUSE_RUNTIME_DIR` 互斥；Runtime 覆盖可显式清空继承值。
 
 ### 4.3 Main Agent 与插件复用
 
 `AGENT_MAINAGENT_FILE` 在普通与 Norns 模式下均生效，须指向普通 `.md` 文件。使用 frontmatter.name 选择 Agent，文件名不决定启动 Agent 名称；示例配置明确提示：除非了解修改影响，否则不要改动。
 
-Norns 模式复制到 norns-plugin/agents/，作为新的 Coordinator，启动参数为 `--agent norns:<name>`。所选 Main Agent 必须声明 Agent 工具；生成器替换其 `Agent(...)` 白名单与 `{{NORNS_RUNTIME_CONFIGURATION}}`，白名单排除通用 Coordinator 和自身。普通模式原样复制到 custom-plugin/agents/，启动 `--agent nornsd-custom:<name>`；仅指定 Main 文件也发布 custom-plugin。未指定时保持各模式的默认 Main Agent。
+Norns 模式复制到 norns-plugin/agents/，作为新的 Coordinator，启动参数为 `--agent norns:<name>`。所选 Main Agent 必须声明 Agent 工具；生成器替换其 `Agent(...)` 白名单与 `{{NORNS_RUNTIME_CONFIGURATION}}`，白名单排除通用 Coordinator、自身与顾问。普通模式原样复制到 custom-plugin/agents/，启动 `--agent nornsd-custom:<name>`；仅指定 Main 文件也发布 custom-plugin。未指定时保持各模式的默认 Main Agent。
 
-Coordinator 与派生领域角色使用完整 YAML Node 树解析和输出，只更新工具白名单、name、description 等对应字段；保留未知字段、嵌套配置、注释和 YAML 引用，不通过固定结构重建。tools 支持字符串和字符串列表。完整自定义子角色保持原文；选择新的 Main 后，未使用的通用 Coordinator 也保持原文。
+Coordinator 与派生领域角色使用完整 YAML Node 树解析和输出，只更新工具白名单、name、description 等对应字段；保留未知字段、嵌套配置、注释和 YAML 引用，不通过固定结构重建。tools 支持字符串和字符串列表。完整自定义子角色仅按可选 Decider 模型与顾问占位符规则定向改写；选择新的 Main 后，未使用的通用 Coordinator 也保持原文。
 
 `AGENT_REUSE_RUNTIME_DIR` 指向旧 `.nornsd/subjects/<subject_id>/runtimes/<runtime_id>/`，两种模式都支持。读取旧 launch.json 的 agent.type、agent.argv 中的 `--agent` 和有序 plugins 列表，将整个 plugins/ 复制到新 Runtime 的 plugins/，启动参数只加载新副本。旧普通 Runtime 未指定 `--agent` 时保留 CC 默认 Main Agent；允许无插件的普通 Runtime。插件内容、Hooks 可执行权限和 manifest 原样保留，不重新注入、生成或修改旧 Runtime ID。新 launch.json 记录新 Runtime 和有序副本路径与 hash。
 
-复用与非空 AGENT_MAINAGENT_FILE、AGENT_NORNS_EXTENDS_AGENTS_DIR、全部 AGENT_NORNS_CUSTOM_*、AGENT_CUSTOM_* 互斥，合并后的有效配置也须满足此限制。可用空字符串/空数组清空继承资源。复用时忽略探索并发、超时问询周期和人类干预等插件注入设置；LLM 等非插件配置仍按新的有效配置生成。缺失/无效 launch、不兼容 Agent 类型、不完整或多次声明 Main Agent、插件目录与加载列表不匹配、符号链接及源目标重叠都必须失败。
+复用与非空 AGENT_MAINAGENT_FILE、AGENT_NORNS_EXTENDS_AGENTS_DIR、全部 AGENT_NORNS_CUSTOM_*、AGENT_CUSTOM_* 及 AGENT_NORNS_DECIDER_MODEL / AGENT_NORNS_DECISION_ADVISORS 互斥，合并后的有效配置也须满足此限制。可用空字符串/空数组清空继承资源。复用时忽略探索并发、超时问询周期和人类干预等插件注入设置；LLM 等非插件配置仍按新的有效配置生成。缺失/无效 launch、不兼容 Agent 类型、不完整或多次声明 Main Agent、插件目录与加载列表不匹配、符号链接及源目标重叠都必须失败。
 
 ## 5. HTTP API
 
@@ -454,7 +472,8 @@ Claude settings 基础模板 `configs/cc/settings.json` 仍内嵌；结构化解
 - 把 extra-info 原文附加到相应 Markdown 末尾；
 - 把领域 Agent 加入 Coordinator allowlist 与运行提示；
 - 合并 `AGENT_NORNS_CUSTOM_AGENTS_DIR` 和 `AGENT_NORNS_CUSTOM_SKILLS_DIR`；
-- 复制可选 AGENT_MAINAGENT_FILE 并选择实际 Main Agent，从 norns-plugin/agents/ 中解析 Agent 名称，生成排除通用 Coordinator 与自身的 `Agent(...)` 白名单；仅改写所选 Main，自定义子角色保持原文；
+- 复制可选 AGENT_MAINAGENT_FILE 并选择实际 Main Agent，从 norns-plugin/agents/ 中解析 Agent 名称，生成排除通用 Coordinator、自身与顾问的 `Agent(...)` 白名单；改写所选 Main，并按可选 Decider 模型与顾问占位符规则定向改写自定义子角色；
+- 最终阶段统一应用 Decider 模型覆盖，加载只读顾问，并按占位符注入角色名单与调用说明；启用顾问时注册独立 Agent/Bash Hook；
 - 拒绝覆盖标准 Agent、动态领域 Agent 或 Norns Skill；
 - 对完整发布树生成 manifest/hash。
 

@@ -66,6 +66,13 @@ func validateYAMLValues(mapping *yaml.Node) error {
 		if value.Tag == "!!null" {
 			return fmt.Errorf("%s cannot be null", key)
 		}
+		if key == "AGENT_NORNS_DECISION_ADVISORS" {
+			var advisors DecisionAdvisors
+			if err := advisors.UnmarshalYAML(value); err != nil {
+				return err
+			}
+			continue
+		}
 		kind, ok := fields[key]
 		if !ok {
 			continue

@@ -123,7 +123,7 @@ Runtime 详情的 `usage` 包含 result_count、error_result_count、totals（�
 Norns 模式（true）：
 
 - `AGENT_NORNS_EXTENDS_AGENTS_DIR`：原 `AGENT_NORNS_CUSTOM_DOMAIN_DIR` 改名，继续读取 meta.json 与指定知识文件，拼接到内置 Decider/Explorer 正文，生成领域角色；文件结构不变。
-- `AGENT_NORNS_CUSTOM_AGENTS_DIR`：完整的自定义 Norns 角色 Markdown，原样复制到 norns-plugin/agents/，解析 YAML frontmatter.name 并加入 Coordinator 白名单；tools 和其他 Agent 配置保留原文，角色需由提供方遵循 Norns 协议。
+- `AGENT_NORNS_CUSTOM_AGENTS_DIR`：完整的自定义 Norns 角色 Markdown，原样复制到 norns-plugin/agents/，解析 YAML frontmatter.name 并加入 Coordinator 白名单；除下述 Decider 模型与顾问占位符规则外保留 tools 和其他 Agent 配置，角色需由提供方遵循 Norns 协议。
 - `AGENT_NORNS_CUSTOM_SKILLS_DIR`：复制到 Norns Plugin 的 Skill。
 
 Norns 模式只加载生成的 norns-plugin，不允许额外 Plugin；`AGENT_NORNS_CUSTOM_PLUGIN_DIR` 不是合法配置字段。扩展角色、完整自定义角色都加入白名单，名称不得与内置或其他角色冲突。
@@ -135,13 +135,27 @@ Norns 模式只加载生成的 norns-plugin，不允许额外 Plugin；`AGENT_NO
 
 普通模式依次加载外部 Plugin 副本与 custom-plugin。未指定 Main Agent 时，Norns 使用 `--agent norns:coordinator`，普通模式沿用 Agent 默认系统提示词。目录结构与 meta.json 示例见[设计文档](../documents/design/nornsd.md#41-基于通用角色扩展领域知识)。资源继续拒绝符号链接逃逸。
 
-`AGENT_MAINAGENT_FILE` 可在两种模式下指定 Agent Markdown 文件的绝对路径，以 YAML frontmatter.name 选择 Main Agent。**除非了解修改的影响，否则不要改动此配置。** Norns 模式将文件复制到 norns-plugin/agents/，启动 `--agent norns:<name>`，替换 `Agent(...)` 白名单和正文中的 `{{NORNS_RUNTIME_CONFIGURATION}}`；白名单排除通用 Coordinator 和自身。普通模式原样复制到 custom-plugin/agents/，启动 `--agent nornsd-custom:<name>`。仅指定 Main 文件也会生成 custom-plugin。
+`AGENT_MAINAGENT_FILE` 可在两种模式下指定 Agent Markdown 文件的绝对路径，以 YAML frontmatter.name 选择 Main Agent。**除非了解修改的影响，否则不要改动此配置。** Norns 模式将文件复制到 norns-plugin/agents/，启动 `--agent norns:<name>`，替换 `Agent(...)` 白名单和正文中的 `{{NORNS_RUNTIME_CONFIGURATION}}`；白名单排除通用 Coordinator、自身与顾问。普通模式原样复制到 custom-plugin/agents/，启动 `--agent nornsd-custom:<name>`。仅指定 Main 文件也会生成 custom-plugin。
 
-改写 Coordinator、所选 Main Agent 和派生领域角色时保留完整 YAML frontmatter，只更新指定字段；未知字段、嵌套配置和注释保留。未选中的通用 Coordinator、完整自定义子角色不进行改写。
+改写 Coordinator、所选 Main Agent 和派生领域角色时保留完整 YAML frontmatter，只更新指定字段；未知字段、嵌套配置和注释保留。未选中的通用 Coordinator 保持原文；完整自定义子角色仅按可选 Decider 模型与顾问占位符规则定向改写。
 
 配置末尾的 `AGENT_REUSE_RUNTIME_DIR` 指向旧 Runtime 目录，例如 `.nornsd/subjects/<subject_id>/runtimes/<runtime_id>/` 的绝对路径。读取其中的 `launch.json` 恢复插件加载顺序和 Main Agent，将整个 `plugins/` 复制到新 Runtime 的 `plugins/`；启动只引用新副本，源目录保持独立。两种模式均支持复用，不重新生成插件、改写 Agent 或注入配置，旧 manifest 的 Runtime ID 也原样保留；新 `launch.json` 记录本次 Runtime 与新副本路径。
 
 复用与非空 `AGENT_MAINAGENT_FILE`、`AGENT_NORNS_EXTENDS_AGENTS_DIR`、全部 `AGENT_NORNS_CUSTOM_*`、`AGENT_CUSTOM_*` 互斥；须显式清空模板中继承的冲突字段。复用时忽略探索并发、超时问询周期和人类干预设置，LLM 等非插件配置仍使用新配置。缺失或无效的 launch、插件加载记录与文件不匹配、符号链接或源目标 Runtime 重叠均拒绝复用。
+
+`AGENT_NORNS_DECIDER_MODEL` 非空时覆盖全部名称为 `decider` 或 `decider-for-<非空领域>` 的 SubAgent 的 model，包括内置、extends 派生及 custom 角色；Explorer 使用 `explorer` / `explorer-for-<领域>` 约定。缺省或空字符串不改原模型，自定义 Main Agent 不参与此覆盖。CC 的 opus/sonnet/haiku 别名映射到默认主模型，指定独立模型时应使用网关支持的实际模型名称。
+
+`AGENT_NORNS_DECISION_ADVISORS` 是 `{file, model?}` 列表；file 为完整 Agent Markdown 的绝对路径，必须是普通 `.md` 文件且不是符号链接。name/description 取自 YAML frontmatter，名称不能与已有 Agent 冲突或冒充 Coordinator/Decider/Explorer；model 缺省或为空时使用合并后的 `AGENT_LLM_MODEL`，不继承 Decider 模型覆盖。缺省、`[]` 和 `""` 均停用，其他类型、null 或未知字典字段报错。
+
+仅名称匹配且正文包含 `{{NORNS_DECIDE_ADVISORS}}` 的 Decider 才注入顾问说明和 Agent 工具。启用时占位符替换为调用说明及 `norns:<name>` / description 列表；停用时替换为“本次执行不启用高阶辅助顾问机制。”，不新增工具或 Hook。无占位符的自定义 Decider 仍可应用模型覆盖。改写只发生在 Runtime Plugin 副本中，源文件保持独立。顾问不加入 Coordinator 常规白名单。
+
+至少一个 Decider 启用顾问时，Linux/macOS Plugin 注册独立 sh/awk PreToolUse Hook，解析真实 JSON 结构，使用顶层 agent_type 识别调用者、tool_input.subagent_type 识别目标，规范化可选 norns: 前缀。Decider 只能调用配置顾问，其他角色不能调用顾问，Coordinator 正常派发不受影响。顾问工具强制为 Read/Bash，并移除源定义的自动 Skill、MCP、Hook、memory、isolation 和 permissionMode 配置（含 YAML 合并继承项）；Bash 仅允许内置 Norns 只读查询（workspace check、task list、cognition get/meta、exploration get、progress 五项、view status/trace、version/help），拒绝写命令、扩展、解释器、shell 组合、重定向及展开。允许生成 `.norns/view/` 缓存。Windows 目前拒绝启用顾问，避免发布未受保护的角色。
+
+Decider 完整读图后观察近期 Exp/Cog，写出引用真实记录的证据链，并评估当前成果和历史方向，再形成决策概述。顾问按需仅接收概述，自行查询上下文，输出形式不限；咨询失败时依据可用证据继续。无顾问时概述即最终决策，有顾问时咨询后再形成最终决策，然后才 add/retry。证据链及顾问回复不新增协议实体或 Cognition。
+
+Coordinator 周期性等待，单次沉睡不超过 90 秒；重要事件及时响应，之后巡检协议进度、实际角色状态与空位，禁止读取运行中角色的过程输出。通过 `progress.quiet-explorations --running-only` 对持续无新增派生认知的 Running Exp（默认 1200 秒）发起撞墙问询；Explorer 判断继续价值，回复继续后该 Exp 不再收到撞墙问询，原有超时规则仍有效。没有继续价值且证据不足时，由 Explorer 结算认知并以 inconclusive 正常结束。该改动只增加通信场景，不单独触发 N=0 方向复核，也不增加中止/干预决策；Decider 在正常决策时自行观察撞墙情况并调整后续投入。用户提示、超高价值发现、并行通信与状态恢复继续按原规则执行。
+
+这两个非空配置仅适用于 Norns 模式，且与 `AGENT_REUSE_RUNTIME_DIR` 互斥；Runtime 覆盖可显式清空继承值。
 
 Runtime 覆盖切换模式时，须同时清空模板中另一模式的资源字段；不静默忽略。路径仍须为绝对路径，旧 `AGENT_NORNS_CUSTOM_DOMAIN_DIR` 不保留别名。
 

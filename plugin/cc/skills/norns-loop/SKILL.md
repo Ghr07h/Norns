@@ -11,7 +11,7 @@ description: 遵循 Norns Protocol 的开放任务处理机制，基于 Cognitio
 - **Workspace**：承载对 Subject 的认知和探索的 Norns 协议状态的容器。Workspace 以文件系统的形式实现，启动 Runtime 的当前工作目录即当前 Subject 的 Workspace。
 - **Task**：针对 Subject 的一次具体求解目的。Task Purpose 描述本次任务要达成的目标；Task-init Cognition 提供任务开始时关于 Subject 的初始断言认知，两者无直接关联。Workspace 的首个 Task 必须提供 Task-init Cognition，后续 Task 可以根据新的任务创建，也可以复用已有初始认知。一个 Workspace 可以先后包含多个 Task，但是同一时间最多存在一个 Open Task。
 - **Runtime**：承载实际求解过程的多智能体运行时，包含多智能体系统、智能体协作过程及其执行上下文。一个 Workspace 同一时间最多被一个 Runtime 占用。
-- **Cognition**：Workspace 保存的关于 Subject 的不可变认知记录，用于描述 Subject 的属性、行为、关系或其他特性。Cognition 可以分为两类：来源于外部输入的断言认知（asserted cognition），包括任务初始信息、约束、建议和期望探索方向等，断言认知录入不代表已经验证真实性；Runtime 探索中通过观察、实验、分析或推到形成的派生认知（derived cognition），必须有证据支持并保留适用范围。Cognition 创建后不可修改或删除，但新 Cognition 可以在内容上补充、确认、修正或反驳既有 Cognition。
+- **Cognition**：Workspace 保存的关于 Subject 的不可变认知记录，用于描述 Subject 的属性、行为、关系或其他特性。Cognition 可以分为两类：来源于外部输入的断言认知（asserted cognition），包括任务初始信息、约束、建议和期望探索方向等，断言认知录入不代表已经验证真实性；Runtime 探索中通过观察、实验、分析或推导形成的派生认知（derived cognition），必须有证据支持并保留适用范围。Cognition 创建后不可修改或删除，但新 Cognition 可以在内容上补充、确认、修正或反驳既有 Cognition。
 - **Exploration**：获取新知识或验证假说的可执行探索方向，以一个或多个 Cognition 为决策依据，由 Runtime 基于当前 Workspace 记录的 Cognition/Exploration 状态创建和执行。
 - **Cognition/Exploration Status**：Workspace 中 Cognition、Exploration 及其关系构成的权威共享协议状态，跨 Task 持续积累。
 - **View**：根据当前 Workspace 的 Cognition/Exploration Status 生成的只读投影。View 常以有向无环二部图的形式提供，可选 YAML、JSON、MD 等多种形式输出。Status View 提供整个 Subject 的当前求解状态，供方向决策使用；Trace View 提供指定 Exploration 的最小充分上下文，供探索执行使用；Visual View 输出人类可读的 HTML 任务快照。View 的结构与输出形式与 Norns CLI 与模式的具体实现有关。
@@ -41,7 +41,7 @@ Decider 是 Norns Runtime 中的决策者，负责基于最新的 Cognition/Expl
 - 读取最新 Status View，基于当前协议状态决定 `explore`、`wait` 或 `complete` 三类决策结果。
 - 决策 `explore` 通过新增或重试来创建新的、不超过可用调度能力、高价值的 Exploration。
 - 决策 `wait` 将要求 Coordinator 等待正在进行的工作结束或明确的外部变化。
-- 决策 `complete` 将在有明确证据支持下提供结论并结束任务，可以决策的结论状态有 `succeeded` 或 `unachievable`。
+- 决策 `complete` 将在有明确证据支持下提供结论及总结，由 Coordinator 执行任务关闭；可以决策的结论状态有 `succeeded` 或 `unachievable`，Decider 不直接控制 Task 生命周期。
 
 ### Explorer
 
@@ -49,13 +49,13 @@ Explorer 是 Norns Runtime 中一个 Exploration 的执行者，负责落地一�
 
 - 根据指定的 Exploration，自主决策和使用工具，完成此探索方向的落地。
 - 探索过程中如果存在有证据支持、明确且可复用的发现，立刻记录为 `origin=exploration` 和 `exploration=<EXP_ID>` 的派生认知供后续使用。
-- 探索完成后记录探索的结果取值（`succeeded`|`inconclusive`|`failed`）与结果描述（如探索过程、结果概括等），注意探索结果并不能代替认知。
+- 探索完成后记录探索的结果取值（`succeeded`|`inconclusive`|`failed`|`cancelled`）与结果描述（如探索过程、结果概括等）；仅在响应外部中止时可以登记 `cancelled`，不得自行决定取消或以取消代替执行失败。注意探索结果并不能代替认知。
 
 ## Agent 动作
 
 Agent 动作可以分为两类：Runtime 动作和协议动作。
 
-Runtime 动作即 Agent 的流程调用动作，如 `Agent`、`TaskStop`、`TaskOutput`、`SendMessage` 等负责真正启动、终止、观察执行状态、通信等操作；协议动作即通过调用 Norns CLI 来声明 Workspace 中的逻辑变化以维护 Cognition/Exploration Status 的操作。工具名和参数以当前 Runtime 提供的定义为准
+Runtime 动作即 Agent 的流程调用动作，如 `Agent`、`TaskStop`、`SendMessage` 等负责真正启动、终止、观察执行状态、通信等操作；协议动作即通过调用 Norns CLI 来声明 Workspace 中的逻辑变化以维护 Cognition/Exploration Status 的操作。工具名和参数以当前 Runtime 提供的定义为准
 
 Runtime 角色必须显式执行两侧动作，两类动作不会自动替代或同步彼此。`exploration assign` 不会启动 Explorer，需要在 `Agent` 工具调用后根据返回信息再执行；`exploration finish` 也不会终止 Explorer，需要 Explorer 在返回前自行调用协议动作或 Coordinator 使用 `TaskStop` 工具强制终止后调用来声明结束。
 
@@ -77,7 +77,7 @@ Runtime 角色必须显式执行两侧动作，两类动作不会自动替代或
 - `progress.running-explorations`：列出当前执行中的 Running Explorations 及其对应的 SubAgent ID。
 - `progress.new-cognitions`：查看当前 Open Task 最近新增的认知，默认 600 秒，包括用户断言和派生发现。
 - `progress.new-explorations`：查看当前 Open Task 最近新增的探索，按创建时间统计，默认 1800 秒，包含 Todo、Running 和 Finished。
-- `progress.quiet-explorations`：查看当前 Open Task 持续无新增派生认知的探索，默认列出 1200 秒内无新增派生认知的探索，包含 Running 和 Finished。
+- `progress.quiet-explorations`：查看当前 Open Task 持续无新增派生认知达到指定时长的探索，默认阈值为 1200 秒；包含符合条件的 Running 和最近 1200 秒内结束的 Finished，不包含从未 assign 的 Todo。可用 `--running-only` 仅查询 Running。
 - `view.status`：生成当前 Subject 的全局视图，一般由 Decider 调用。
 - `view.trace`：生成指定 Exploration 的最小化上下文，一般由对应的 Explorer 调用。
 - `view.visual`：生成当前 Subject 的可视化快照 HTML，一般由用户在 Runtime 外调用。
@@ -152,9 +152,9 @@ norns exploration retry --exploration EXP_ID
 norns exploration assign --exploration EXP_ID --explorer EXPLORER_ID --output OUTPUT_REF
 
 # 结束 Exploration 并记录执行结果
-## outcome 参数使用枚举值：`succeeded` 表示成功完成探索；`inconclusive` 表示探索无有效结果；`failed` 表示探索因异常报错失败；`cancelled` 表示探索因外部原因取消
-## Explorer 可以登记 `succeeded`、`inconclusive`、`failed` 三类 outcome；Coordinator 仅可登记 `cancelled` 值。
-## outcome-reason 参数仅作为过程和结果记录，不能代替派生 Exp 记录有价值认知
+## outcome 参数使用枚举值：`succeeded` 表示成功完成探索目标，即使结论是否定的；`inconclusive` 表示已完成合理尝试，但证据不足以得出可靠结论；`failed` 表示工具、环境或执行异常导致无法可靠完成；`cancelled` 表示响应外部中止要求
+## Explorer 可以自行登记 `succeeded`、`inconclusive`、`failed`，仅在响应 Coordinator、用户或外部系统的中止要求时可以登记 `cancelled`；Coordinator 仅可登记 `cancelled`。
+## outcome-reason 参数仅作为过程和结果记录，不能代替派生 Cognition 记录有价值认知
 ## running Exploration 支持全部 outcome；todo Exploration 只能以 cancelled 结束
 ## 此命令只登记协议状态不实际停止 Explorer
 norns exploration finish --exploration EXP_ID --outcome succeeded|inconclusive|failed|cancelled --outcome-reason TEXT
@@ -174,8 +174,8 @@ norns progress new-cognitions [--seconds 600]
 norns progress new-explorations [--seconds 1800]
 
 # 查看当前 Open Task 最近持续无新增派生 Cog 的 Exp
-## 默认查询 1200 秒；使用 --running-only 参数只看运行中的 Exp
-## 起点为 assigned_at 和最后派生产出时间的较晚者；用户 hints 不刷新计时；已结束任务的未产出派生认知时长截止于任务结束时
+## 默认无产出阈值为 1200 秒，包含已结束但符合阈值的 Exp；使用 --running-only 参数只看运行中的 Exp
+## 起点为 assigned_at 和最后派生产出时间的较晚者；用户 hints 不刷新计时；已结束探索的未产出派生认知时长截止于 finished_at
 norns progress quiet-explorations [--seconds 1200] [--running-only]
 
 # 读取指定 Exp 的完整详情
@@ -234,16 +234,21 @@ Norns Coordinator 基于事件驱动调度，不划分固定的 Decide/Explore �
 - Norns Loop 调度
   - Coordinator 检查当前并发 Explorer 槽位与 Todo&Running Exploration 情况，进行进一步调度。
   - 若 Running Exploration 小于并发 Explorer 槽位且存在 Todo Exploration 时，选择合适的 Explorer 来启动 Explorer SubAgent 并登记 Exploration 为执行中。
-  - 当并发 Explorer 槽位空闲且当前无进行中的 Decider 调用时，Coordinator 需调用 Decider 并给出欠缺 Exploration 的个数，由 Decider 进行下一步决策。
+  - 优先分配已有 Todo 后仍有空位、当前无活动 Decider，Coordinator 需调用 Decider 并给出欠缺 Exploration 的个数，由 Decider 进行下一步决策。
     - Decider 可能会返回有价值的探索方向（`explore` 决策），Coordinator 需要将对应的 Todo Exploration 分配给合适的 Explorer。
-    - Decider 可能返回少于请求数量的新探索方向，这意味着当前无足够的高价值探索方向。分配已有的 Todo 探索并等待已有探索结束或外部其他变化，不在相同 Subject 状态下重复调用 Decider。
-    - Decider 可能会返回等待决策（`wait` 决策），这同样意味着当前无足够的高价值探索方向。Coordinator 也应该等待已有探索结束或外部其他变化。
-    - Decider 可能返回结束决策（`complete` 决策），这意味着当前已经有足够证据支持完成结束任务的结论（虽然不一定是成功结论）。Coordinator 应该先结束所有仍在进行中的 Exploration 并通过 `task.close` 登记任务结果，并将 Decider 的结束结果与结束理由向用户同步。
-  - 等待已有探索结束或外部其他变化时，应在 Explorer Agent 状态变化、Decider 返回或用户输入到达等情况时，确认当前状态并继续调度。等待事件时单次阻塞不得超过一分钟。
+    - Decider 可能会返回等待决策（`wait` 决策），这同样意味着当前无足够的高价值探索方向。Coordinator 也应该等待已有探索结束或外部其他变化，相同 Subject 状态下不再重复调用 Decider。
+    - Decider 可能返回结束决策（`complete` 决策），这意味着当前已经有足够证据支持完成结束任务的结论（虽然不一定是成功结论）。Coordinator 应进入任务关闭流程。
+  - 周期性沉睡，等待已有探索结束或其他变化。沉睡时间不得超过 90s，以及时对用户控制指令、探索结束后的决策调度或通信到达进行响应。响应完成后进行一轮状态巡检，然后进入下一轮沉睡。
+    - 状态巡检：
+      - 通过 `progress.running-explorations` 确认超时探索，按探索超时场景进行处理。
+      - 通过 `progress.todo-explorations` 确认是否存在未进行的探索，如果存在则分配到空闲的并发槽位上。
+      - 通过 `progress.new-cognitions` 观察当前 Open Task 是否存在重要 Cognition 需要调用决策或分发给 Running Explorations。
+      - 通过 `progress.quiet-explorations --running-only` 确认是否符合探索撞墙场景的待处理探索。
+    - 期间禁止通过 Read/Bash 读取执行中 SubAgent 的过程输出、transcript 或 output_ref 文件。
   - 在任务执行过程中，用户发送消息时，根据消息类型进行对应处理：
     - 任务终止/取消类消息，Coordinator 应在确认终止意图后，关闭进行中的 Explorer SubAgent 并以终止理由调用 `task.close` 动作。
     - 任务提示/要求类消息，Coordinator 应提取输入信息中的有效信息，创建对应的用户来源的断言认知。面向整体 Subject 的信息创建为全局用户提示断言认知，面向某个探索的信息创建为探索提示断言认知。如果创建了探索提示断言认知且对应探索正在进行中，额外的向对应 Explorer 发送消息来投递此认知。
-  - Explorer 状态异常（失联、超时或 SubAgent 已结束但未协议登记）时，Coordinator 应核对最新协议和 Runtime 状态后，以 `failed` 或 `cancelled` 为结果对此 Exploration 调用 `exploration.finish`。是否继续该方向以及是否 retry 由 Decider 基于最新状态决定，禁止原地重新 assign；若 Explorer 已提交 finish，则直接使用已提交结果，不重复结束。
+  - Explorer 状态异常（失联、超时或 SubAgent 已结束但未协议登记）时，Coordinator 应核对最新协议和 Runtime 状态后，以 `cancelled` 为结果对此 Exploration 调用 `exploration.finish`，并在理由中说明具体异常。是否继续该方向以及是否 retry 由 Decider 基于最新状态决定，禁止原地重新 assign；若 Explorer 已提交 finish，则直接使用已提交结果，不重复结束。
 
 ## 角色通信
 
@@ -256,7 +261,7 @@ Norns Coordinator 基于事件驱动调度，不划分固定的 Decide/Explore �
 
 如需收件方进行回信，需要额外说明自身身份 `main`（发件方为 Main Agent）或探索 ID（发件方为对应探索 ID 的 Explorer，收件方通过 `progress.running-explorations` 获取发件方的 `agentId`）
 
-通信问讯可能在 Exploration 执行超时、外部输入探索相关断言认知、任务超高价值派生认知、并行探索必要通信等场景时发生。
+通信问讯可能在 Exploration 执行超时、探索撞墙、外部输入探索相关断言认知、任务超高价值派生认知、并行探索必要通信等场景时发生。
 
 ### 探索超时场景
 
@@ -265,15 +270,23 @@ Norns Coordinator 基于事件驱动调度，不划分固定的 Decide/Explore �
 - Exploration 应结合当前探索进展和产出价值确定是否要继续。如果没有继续价值，Explorer 会结算剩余 Cognition 并结束当前探索；如果仍有必要继续，Explorer 会向 Coordinator 发送消息，说明能够产生高价值结果的具体理由，然后继续执行。
 - Explorer 回复继续探索时，此探索记为一次超时问讯。运行时长每达到超时问讯时间的下一个整数倍时再次进行超时问讯处理。第三次达到问询条件时 Coordinator 将不再问询，而是直接终止该 Explorer，并对此 Exploration 调用 `exploration.finish` 声明本次探索结果为 `cancelled`。
 
+### 探索撞墙场景
+
+- Coordinator 可通过 `progress.quiet-explorations --running-only` 确认是否存在长时间（默认为 1200s）未产出新派生认知的进行中探索，此类情况可能源于探索方向决策失误或探索执行思路不当。
+- 若发现此类探索，Coordinator 会向对应 Explorer 发送消息，询问本次 Exploration 是否仍有必要继续；如无必要，要求 Explorer 尽快以 `inconclusive` 状态结束。无新派生认知只是问询线索，不自动证明探索失败或方向无价值，也不据此调用 Decider 进行中止/干预决策。
+- Explorer 结合实际进展、剩余探索空间和预期产出判断：仍值得继续时回复具体理由；已做合理尝试、证据不足且没有继续价值时，先结算有价值的 Cognition，再以 `inconclusive` 正常结束。已有明确结论或发生执行异常时，仍须按实际结果登记，不以 `inconclusive` 掩盖其他结果。
+- Explorer 回复继续探索时，Coordinator 将忽略后续此探索的探索撞墙问讯。
+
 ### 探索相关认知场景
 
 - Coordinator 从用户输入中提取到与 Subject 全局相关或与特定 Exploration 相关的提示、约束等有效信息时，将创建用户断言认知。
 - 当 Coordinator 认为创建的用户断言 Cognition 或其他方式获取的 Cognition 与某些进行中的 Exploration 相关时，会将认知发送给对应的 Explorer 以协助有关探索方向的推进。
+- Coordinator 先持久化用户断言再投递，并区分硬约束和方向性建议；Explorer 遵守相关用户硬约束，对方向性建议及并行发现按相关性评估，不因投递而自动视为硬要求或已验证事实。
 
 ### 任务超高价值派生认知场景
 
-- 当 Explorer 在探索过程中发现能够直接决定 Task 关闭的超高价值认知时，除了将其创建时标记为 `task-purpose-relevant`，还可以选择直接向 Coordinator 发送消息以告知此超高价值认知。
-- Coordinator 在接受到此消息后，可以选择在对应 Explorer 尚未返回的情况下，调用 Decider 判断任务是否已经完成。
+- 当 Explorer 在探索过程中发现能够直接决定 Task 关闭的超高价值认知时，先持久化并添加 `--task-purpose-relevant` 标记，再选择是否向 Coordinator 发送 Cog ID 和简要说明；通信不能代替认知创建，也不由 Explorer 决定父任务关闭。
+- Coordinator 在接受到此消息后，可以选择在对应 Explorer 尚未返回的情况下，调用 Decider 判断任务是否已经完成；此时可传入 `num_explorations_to_generate` 的值为 `0`，仅检查完成条件。
 - 如果 Decider 返回 `complete` 决策，则 Coordinator 会发送消息告知各 Explorer 任务已达成，并要求它们尽快提交剩余 Cognition 然后自行 `exploration.finish` 当前探索。
 - 即使 Decider 未返回 `complete` 决策，Coordinator 也可以自行决定是否将此 Cognition 按探索相关断言认知发送给其他非来源 Explorer 的 SubAgent，以协助有关探索方向的推进。
 

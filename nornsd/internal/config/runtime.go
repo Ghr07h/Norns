@@ -22,6 +22,11 @@ func validatePaths(c Config) error {
 			return fmt.Errorf("%s must be an absolute path", key)
 		}
 	}
+	for _, advisor := range c.NornsDecisionAdvisors {
+		if advisor.File == "" || !filepath.IsAbs(advisor.File) {
+			return fmt.Errorf("advisor file must be an absolute path")
+		}
+	}
 	for _, value := range c.CustomPluginDirs {
 		if value == "" || !filepath.IsAbs(value) {
 			return fmt.Errorf("AGENT_CUSTOM_PLUGIN_DIRS must contain absolute paths")

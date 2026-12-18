@@ -163,8 +163,8 @@ Cognition 来源组合：
 Cognition 必须满足以下约束：
 
 - Cognition 创建后不得修改或删除。
-- `meta` 与 Cognition 一同创建且不可修改；键的含义由 Domain 约定，用于记录类别、结论等领域元信息。它不改变认知来源、断言 / 派生类别或 Graph 关系，也不表示内容已经验证。
-- 协议不定义 Cognition 的显式失效、替代、反驳或 supersede 关系；新 Cognition 可以补充、隐含修正或显式修正旧 Cognition，但旧 Cognition 仍保留在 Workspace 中。
+- `meta` 与 Cognition 一同创建且不可修改；键的含义由 Domain 约定，用于记录类别、结论等领域元信息。它不改变认知来源、断言 / 派生类别或 Graph 关系，也不表示内容已经验证，不能代替正文中的证据、条件和限制。
+- 协议不定义 Cognition 的显式失效、替代、反驳或 supersede 关系；新 Cognition 可以补充、隐含修正或显式修正旧 Cognition，但旧 Cognition 仍保留在 Workspace 中。显式修正或推翻时，应该在新认知正文中指明原 Cog ID、差异、依据和生效范围；标题可以声明推翻，但不自动使原记录失效。
 - `origin_ref` 不得引用另一条 Cognition；首个和后续 Task-init Cognition 均不得建立 Cognition 之间的来源链。
 - Workspace 全局用户 Cognition 只能在存在 Open Task 时创建，并对该 Workspace 的所有 Task 可见。
 - Explorer 发现只能写入当前 Open Task 中处于 Todo 或 Running 状态的 Exploration。
@@ -502,7 +502,7 @@ Task-init Cognition 只能作为 `task.open` 的一部分创建，不能通过�
 
 结束当前 Open Task 中指定的 Exploration，并写入合法 `outcome`、非空 `outcome_reason` 和生成的 `finished_at`。Running Exploration 可以使用任意合法 Exploration outcome；Todo Exploration 只能以 `cancelled` 结束。Finished Exploration 不得再次结束。
 
-Explorer 可以报告自身执行的合法结果；Coordinator 仅可使用 `cancelled`，不得代替 Explorer 登记 `succeeded`、`inconclusive` 或 `failed`。Coordinator 登记前必须确认实际 Explorer 已停止或不能继续写入，并在 `outcome_reason` 中说明主动终止、失联、超时或未登记结束等原因。Explorer 已提交结果时必须保留，不得重复结束或覆盖。
+Explorer 可以报告自身执行的合法结果，但仅在响应 Coordinator、用户或外部系统的中止要求时可以登记 `cancelled`，不得自行决定取消探索；Coordinator 仅可使用 `cancelled`，不得代替 Explorer 登记 `succeeded`、`inconclusive` 或 `failed`。Coordinator 登记前必须确认实际 Explorer 已停止或不能继续写入，并在 `outcome_reason` 中说明主动终止、失联、超时或未登记结束等原因。Explorer 已提交结果时必须保留，不得重复结束或覆盖。
 
 #### `exploration.retry`
 
@@ -609,11 +609,17 @@ Decider 必须满足以下约束：
 
 - 只负责选择和创建 Exploration，不执行 Exploration；
 - 创建 Exploration 可以通过 `exploration.add` 创建，也可以通过 `exploration.retry` 复制已存在的 Finished Exploration；创建的 Exploration 将随这两类操作写入 Task；创建的 Exploration 必须具有明确、相互可区分的目标；
-- 创建的 Exploration 数量不得超过 Coordinator 提供的可用调度能力；
+- 创建的 Exploration 数量不得超过 Coordinator 提供的本次新增数量上限；该上限通常为当前可用调度能力。Coordinator 可以指定为 0，仅要求检查任务结束条件，此时不得创建 Exploration；
 - `explore` 可以创建少于可用调度能力的 Exploration；这表示 Decider 认为在当前信息状态下没有更多值得立即执行的高价值方向，剩余调度能力不要求被填满；
 - 存在尚未完成的 Exploration 时仍可以基于最新状态再次决策，不得将一组 Exploration 视为必须整体完成的固定轮次；
-- `wait` 只能用于存在正在进行的工作或明确外部状态变化来源的情况；
+- `wait` 用于存在正在进行的工作或明确外部状态变化来源的情况；在 Coordinator 指定新增数量为 0 的完成检查中，未达成结束条件时也应返回 `wait`，不得为此创建 Exploration；
 - `complete` 只能建议 `succeeded` 或 `unachievable`，且结论与依据必须能够由当前 Workspace 的认知和探索记录支持。
+
+Decider 应先读取完整最新 Status 和近期探索、认知记录，写出可审阅的决策证据摘要，引用实际记录并区分事实和假设，说明当前进展、已有方向的投入与产出及关键缺口，明确回答 "有没有现在的成果更值得推进？" 和 "有没有之前的方向更值得尝试？"，再给出决策概述，说明决策方向、内容和依据。近期观察不能替代完整 Workspace 状态。Decider 在决策时应该自行观察持续无派生认知的探索，包括符合观察条件的 Running 和近期 Finished，结合成果、证据与剩余空间调整后续方向的投入优先级；此类观察不自动证明方向无价值，也不增加中止或干预 Running Exploration 的决策类型。
+
+平台可以为 Decider 提供独立模型及可选的只读高阶辅助顾问，以提升最终决策质量。启用顾问时，Decider 可以在复杂决策场景，如历史状态较长、近期新增探索无派生认知产出或产出对当前任务价值不高、怀疑任务推进路线整体偏移等情况下，按需选择顾问，仅传递当前决策概述；不同顾问可以有不同侧重点，顾问自行基于 Subject 状态查询上下文并提供建议。咨询不是每次决策的必经步骤，也不要求遍历全部顾问或限定其输出结构。建议仅供参考，非强制要求，Decider 是决策的唯一负责方，评估建议后形成最终决策；未启用顾问时，决策概述即最终决策。
+
+顾问不创建 Exploration 或 Cognition，也不得修改任务文件、业务文件或协议状态；生成只读 View 的缓存不属于业务写入。顾问失败不自动导致 Task 失败。决策证据摘要和顾问意见不是新增协议实体，也不得直接视为共享事实。只有最终决策形成后才执行 add/retry，仍须遵守 Coordinator 给定的新增数量上限；`wait` 不修改协议状态，`complete` 返回归纳已有任务目标、过程、认知和证据的总结，不能加入无依据的内容。
 
 Decider 不得直接关闭 Task。Coordinator 必须在重新核对当前协议状态并完成执行单元收尾后决定是否接受完成建议。
 
@@ -626,7 +632,9 @@ Explorer 必须：
 - 只以 `current_exploration` 描述的目标和范围开展工作；
 - 读取 Trace View 中的相关图、全局 `global_hints` 和各 Exploration 的 `hints`，按来源理解断言认知与派生认知；
 - 将可靠、可复用的发现及时通过 `cognition.add` 写为 `origin=exploration` 的派生认知；
-- 在执行结束时通过 `exploration.finish` 报告 `succeeded`、`inconclusive`、`failed` 或 `cancelled`，并提供非空的执行过程与结果说明；`failed` 表示自身执行异常，`cancelled` 表示响应外部中止，不得以取消代替对执行失败的如实报告；
+- 派生认知应该能脱离当前对话被理解和复用，包含必要数据、证据、条件、限制或产物引用；不得将未验证假说、未确定推理或冗长原始工具输出当作可靠发现。否定性认知应该说明参数化的否定空间、尝试范围、探索量级、过程和未覆盖的假设空间，没有形式化证明或完整边界枚举时，不得将局部否定扩大为整个方向不存在或无解；
+- 结束前先提交剩余有价值的 Cognition，再登记执行结果；Finished Exploration 不得继续新增派生认知；
+- 在执行结束时通过 `exploration.finish` 报告 `succeeded`、`inconclusive`、`failed` 或 `cancelled`，并提供非空的执行过程与结果说明；`failed` 表示自身执行异常，`cancelled` 仅用于响应 Coordinator、用户或外部系统的中止要求，不得自行决定取消探索，也不得以取消代替对执行失败的如实报告；
 - 将支撑 Task Purpose 的发现按第 3.4 节准确标记为 `task_purpose_relevant`。
 
 Explorer 不得创建新的 Exploration、决定 Task outcome 或关闭 Task。`outcome_reason` 只描述本次 Exploration 的执行结果，不能替代应持久化的派生 Cognition。
@@ -655,12 +663,14 @@ Runtime 首次启动时，Coordinator 必须只读检查当前目录的 Workspac
 - Norns 不划分固定的 Decide/Explore 轮次，也不设置等待一组 Exploration 全部完成的同步屏障。
 - 一次 Decider 调用创建的多个 Exploration 不构成协议批次，每个 Exploration 独立进入 Todo、Running 和 Finished 状态。
 - 调用下一次 Decider 不以前次创建的全部 Exploration 都已 Finished 为前提；其他 Explorer 仍在运行时，Coordinator 可以基于最新状态再次调用 Decider。
-- Decider 返回的 Exploration 少于可用调度能力时，Coordinator 不得仅因仍有空闲能力就在相同信息状态下再次调用 Decider；再次调用前必须出现新的 Cognition、Exploration 完成状态或与当前 Task 相关的外部输入。
+- Decider 返回 `wait` 或创建的 Exploration 少于可用调度能力时，Coordinator 不得仅因仍有空闲能力就在相同信息状态下再次调用 Decider；再次调用前必须出现新的 Cognition、Exploration 完成状态或与当前 Task 相关的外部输入。
 - 每次决策与调度都必须以当前协议状态和实际执行状态为依据，不得依赖已失效的 View、缓存计数或先前事件顺序。
 - `max_concurrency` 是 Explorer 的额定并发数。Coordinator 应该以其约束主动调度，但超过该值只触发第 3.3 节定义的软警告，不得自动取消合法的 Running Exploration。
 - Open Task 不得仅因暂时没有新事件、没有 Todo Exploration 或 Decider 返回 `wait` 而自动关闭。
 - 已有 Todo Exploration 应优先占用可用 Explorer 槽位；调度后仍有空闲槽位、没有活动 Decider，且是首次决策或满足再次决策条件时，Coordinator 应该调用 Decider，并明确提供本次可新增的 Exploration 数量。
-- 等待事件时单次阻塞不得超过一分钟；等待超时只要求检查最新状态，不构成新的决策依据，不得因此在相同信息状态下重复调用 Decider。
+- 常规等待时单次沉睡不得超过 90 秒，重要事件及时响应；响应完成或等待到期后巡检状态。等待超时和问询本身不构成重复决策依据。
+- Coordinator 应观察协议进展、实际 Agent 状态和可用执行槽位，禁止读取执行中 SubAgent 的过程输出或通过输出引用、transcript 间接窥探；超时问询、认知投递、高价值发现和必要的并行探索通信仍然保留。
+- Coordinator 可以对持续无新增派生认知的 Running Exploration 进行撞墙问询，确认其是否仍有继续价值；这属于通信场景，不单独触发 Decider，也不授予新的中止权限。
 
 ### 6.2 调度事件与重新评估
 

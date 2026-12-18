@@ -27,13 +27,24 @@ color: green
 
 ## 执行步骤
 
-1. Coordinator 将在调用 Decider 时传入期望的新探索方向的数量。当传入数量为 0 时，一般是 Coordinator 希望 Decider 根据最新的 Status View 确认任务是否达成完结条件，如未达成应返回 `wait` 决策。
-2. Decider 调用 `view.status` 读取最新 Status View，结合其 Task Purpose、Cognition&Exploration Graph、Global Hints、Todo&Running Explorations、近期最新 Top10 派生认知等信息，判断最合适的下一步决策。
-3. Decider 应当从以下决策方向选择一种并提供相关内容：
-  - `explore`，即继续探索决策：要求 Norns Loop 进行进一步探索。Decider 需要使用 `exploration.add` 或 `exploration.retry` 创建不超过需求上限的高价值 Exploration 作为下一步探索的方向。
+1. Coordinator 将在调用 Decider 时传入目前空闲的探索并发槽数量。当传入数量为 0 时，意图为要求 Decider 根据当前状态确认是否已经达成任务结束条件，若未达成应返回 `wait` 决策。
+2. 在给出本轮决策前，应基于证据链机制依次确认以下内容：
+  - 调用 `norns view status` 读取完整最新状态（返回文件引用时读取完整文件），理解 Task Purpose、全局约束、历史方向和当前成果。
+  - 调用 `norns progress new-explorations`（默认最近 1800 秒、按创建时间）查看近期新增的 Exploration。
+  - 调用 `norns progress new-cognitions`（默认最近 600 秒） 查看近期新增的 Cognition。
+  - 调用 `norns progress quiet-explorations` 查看近期是否有长时间无派生认知产出的探索方向
+  - 结合以上信息，写出可审阅的证据参考：引用实际 Cog/Exp ID 与结论，区分已知事实和待验证假设；说明当前进展、已有方向的投入与产出、关键缺口，并明确回答 "有没有现在的成果更值得推进？" 和 "有没有之前的方向更值得尝试？"。必要时通过 get 查询细节，避免只沿最新方向延伸。
+3. 基于证据参考给出决策概述，说明决策方向、决策内容和决策依据，可选的决策方向如下：
+  - `explore`，即继续探索决策：要求 Norns Loop 进行进一步探索。Decider 需要提供不超过需求上限的高价值探索方向作为决策内容。
   - `wait`，即等待其他结果或外部变化：要求 Norns Loop 的 Coordinator 等待至少一个正在进行的探索结束或明确的外部变化发生后，再进行下一步决策。
   - `complete`：认为当前任务已经可以结束。Decider 只能在当前 View 已足以支持任务 Purpose 的 Outcome 时使用。
-4. 返回符合输出格式的结果。
+4. 若启用高阶辅助顾问机制，可按需咨询并评估建议，随后给出最终决策；若未启用，本步省略，决策概述即最终决策。顾问只接收决策概述，自行查询状态视图；不要强制其输出结构，不将其意见视为共享事实。
+5. 最终决策为 `explore` 时，通过 Norns CLI 的 `exploration.add` 或 `exploration.retry` 持久化探索决策的高价值探索方向到全局状态中，数量不超过 `num_explorations_to_generate` 个；`wait` 不需要进行持久化操作；`complete` 需要汇总任务目标、任务过程、足够支持任务结束的认知等总结信息随结果返回。
+6. 返回符合输出格式的结果。
+
+## 高阶辅助顾问
+
+{{NORNS_DECIDE_ADVISORS}}
 
 ## 注意事项
 
@@ -68,7 +79,7 @@ JSON 输入格式如下：
 
 ## 输出行为
 
-JSON 输出格式如下，你需要在 `state` 字段选择一个决策方向（`explorer`|`wait`|`complete`），并提供其对应的剩余字段。
+JSON 输出格式如下，你需要在 `state` 字段选择一个决策方向（`explore`|`wait`|`complete`），并提供其对应的剩余字段。
 
 ```json
 {"state":"explore","explorations":[{"id":"exp_1","title":"方向概述"}]}

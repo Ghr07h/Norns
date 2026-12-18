@@ -3,7 +3,7 @@ package config
 import "fmt"
 
 func (c Config) hasNornsResources() bool {
-	return c.NornsExtendsAgentsDir != "" || c.NornsCustomAgentsDir != "" || c.NornsCustomSkillsDir != ""
+	return c.NornsDeciderModel != "" || len(c.NornsDecisionAdvisors) > 0 || c.NornsExtendsAgentsDir != "" || c.NornsCustomAgentsDir != "" || c.NornsCustomSkillsDir != ""
 }
 func (c Config) hasCustomResources() bool {
 	return c.CustomAgentsDir != "" || c.CustomSkillsDir != "" || len(c.CustomPluginDirs) > 0
@@ -33,8 +33,12 @@ func ValidateResources(c Config) error {
 			}
 		}
 	} else {
+		if len(c.NornsDecisionAdvisors) > 0 {
+			return fmt.Errorf("AGENT_NORNS_DECISION_ADVISORS requires AGENT_NORNS_ENABLE=true")
+		}
 		for _, field := range []struct{ name, value string }{
 			{"AGENT_NORNS_EXTENDS_AGENTS_DIR", c.NornsExtendsAgentsDir},
+			{"AGENT_NORNS_DECIDER_MODEL", c.NornsDeciderModel},
 			{"AGENT_NORNS_CUSTOM_AGENTS_DIR", c.NornsCustomAgentsDir},
 			{"AGENT_NORNS_CUSTOM_SKILLS_DIR", c.NornsCustomSkillsDir},
 		} {
@@ -55,6 +59,8 @@ func validateReuseResources(c Config) error {
 		set bool
 	}{
 		{"AGENT_MAINAGENT_FILE", c.MainAgentFile != ""},
+		{"AGENT_NORNS_DECIDER_MODEL", c.NornsDeciderModel != ""},
+		{"AGENT_NORNS_DECISION_ADVISORS", len(c.NornsDecisionAdvisors) > 0},
 		{"AGENT_NORNS_EXTENDS_AGENTS_DIR", c.NornsExtendsAgentsDir != ""},
 		{"AGENT_NORNS_CUSTOM_AGENTS_DIR", c.NornsCustomAgentsDir != ""},
 		{"AGENT_NORNS_CUSTOM_SKILLS_DIR", c.NornsCustomSkillsDir != ""},

@@ -21,32 +21,34 @@ import (
 )
 
 type Config struct {
-	AgentType                      string   `yaml:"AGENT_TYPE" json:"AGENT_TYPE"`
-	ServiceRoot                    string   `yaml:"SERVICE_NORNSD_ROOT_DIR" json:"SERVICE_NORNSD_ROOT_DIR"`
-	ServiceConcurrency             int      `yaml:"SERVICE_CONCURRENCY" json:"SERVICE_CONCURRENCY"`
-	LLMURL                         string   `yaml:"AGENT_LLM_URL" json:"AGENT_LLM_URL"`
-	LLMKey                         string   `yaml:"AGENT_LLM_KEY" json:"AGENT_LLM_KEY"`
-	LLMModel                       string   `yaml:"AGENT_LLM_MODEL" json:"AGENT_LLM_MODEL"`
-	LLMFastModel                   string   `yaml:"AGENT_LLM_FAST_MODEL" json:"AGENT_LLM_FAST_MODEL"`
-	LLMCompactWindow               string   `yaml:"AGENT_LLM_COMPACT_WINDOW" json:"AGENT_LLM_COMPACT_WINDOW"`
-	NornsEnable                    bool     `yaml:"AGENT_NORNS_ENABLE" json:"AGENT_NORNS_ENABLE"`
-	NornsServerHost                string   `yaml:"SERVICE_HOST" json:"SERVICE_HOST,omitempty"`
-	NornsServerPort                int      `yaml:"SERVICE_PORT" json:"SERVICE_PORT,omitempty"`
-	NornsServerToken               string   `yaml:"SERVICE_TOKEN" json:"SERVICE_TOKEN"`
-	NornsMaxConcurrentExplorations int      `yaml:"AGENT_NORNS_MAX_CONCURRENT_EXPLORATIONS" json:"AGENT_NORNS_MAX_CONCURRENT_EXPLORATIONS"`
-	NornsExplorationTimeoutSeconds int      `yaml:"AGENT_NORNS_EXPLORATION_TIMEOUT_SECONDS" json:"AGENT_NORNS_EXPLORATION_TIMEOUT_SECONDS"`
-	NornsAllowHumanIntervention    bool     `yaml:"AGENT_NORNS_ALLOW_HUMAN_INTERVENTION" json:"AGENT_NORNS_ALLOW_HUMAN_INTERVENTION"`
-	NornsExtendsAgentsDir          string   `yaml:"AGENT_NORNS_EXTENDS_AGENTS_DIR" json:"AGENT_NORNS_EXTENDS_AGENTS_DIR,omitempty"`
-	NornsCustomSkillsDir           string   `yaml:"AGENT_NORNS_CUSTOM_SKILLS_DIR" json:"AGENT_NORNS_CUSTOM_SKILLS_DIR,omitempty"`
-	MainAgentFile                  string   `yaml:"AGENT_MAINAGENT_FILE" json:"AGENT_MAINAGENT_FILE,omitempty"`
-	NornsCustomAgentsDir           string   `yaml:"AGENT_NORNS_CUSTOM_AGENTS_DIR" json:"AGENT_NORNS_CUSTOM_AGENTS_DIR,omitempty"`
-	CustomAgentsDir                string   `yaml:"AGENT_CUSTOM_AGENTS_DIR" json:"AGENT_CUSTOM_AGENTS_DIR,omitempty"`
-	CustomSkillsDir                string   `yaml:"AGENT_CUSTOM_SKILLS_DIR" json:"AGENT_CUSTOM_SKILLS_DIR,omitempty"`
-	CustomPluginDirs               []string `yaml:"AGENT_CUSTOM_PLUGIN_DIRS" json:"AGENT_CUSTOM_PLUGIN_DIRS,omitempty"`
-	AgentExec                      []string `yaml:"AGENT_EXEC" json:"AGENT_EXEC"`
-	ReuseRuntimeDir                string   `yaml:"AGENT_REUSE_RUNTIME_DIR" json:"AGENT_REUSE_RUNTIME_DIR,omitempty"`
-	Source                         string   `yaml:"-" json:"-"`
-	Domain                         *Domain  `yaml:"-" json:"-"`
+	NornsDeciderModel              string           `yaml:"AGENT_NORNS_DECIDER_MODEL" json:"AGENT_NORNS_DECIDER_MODEL,omitempty"`
+	NornsDecisionAdvisors          DecisionAdvisors `yaml:"AGENT_NORNS_DECISION_ADVISORS" json:"AGENT_NORNS_DECISION_ADVISORS,omitempty"`
+	AgentType                      string           `yaml:"AGENT_TYPE" json:"AGENT_TYPE"`
+	ServiceRoot                    string           `yaml:"SERVICE_NORNSD_ROOT_DIR" json:"SERVICE_NORNSD_ROOT_DIR"`
+	ServiceConcurrency             int              `yaml:"SERVICE_CONCURRENCY" json:"SERVICE_CONCURRENCY"`
+	LLMURL                         string           `yaml:"AGENT_LLM_URL" json:"AGENT_LLM_URL"`
+	LLMKey                         string           `yaml:"AGENT_LLM_KEY" json:"AGENT_LLM_KEY"`
+	LLMModel                       string           `yaml:"AGENT_LLM_MODEL" json:"AGENT_LLM_MODEL"`
+	LLMFastModel                   string           `yaml:"AGENT_LLM_FAST_MODEL" json:"AGENT_LLM_FAST_MODEL"`
+	LLMCompactWindow               string           `yaml:"AGENT_LLM_COMPACT_WINDOW" json:"AGENT_LLM_COMPACT_WINDOW"`
+	NornsEnable                    bool             `yaml:"AGENT_NORNS_ENABLE" json:"AGENT_NORNS_ENABLE"`
+	NornsServerHost                string           `yaml:"SERVICE_HOST" json:"SERVICE_HOST,omitempty"`
+	NornsServerPort                int              `yaml:"SERVICE_PORT" json:"SERVICE_PORT,omitempty"`
+	NornsServerToken               string           `yaml:"SERVICE_TOKEN" json:"SERVICE_TOKEN"`
+	NornsMaxConcurrentExplorations int              `yaml:"AGENT_NORNS_MAX_CONCURRENT_EXPLORATIONS" json:"AGENT_NORNS_MAX_CONCURRENT_EXPLORATIONS"`
+	NornsExplorationTimeoutSeconds int              `yaml:"AGENT_NORNS_EXPLORATION_TIMEOUT_SECONDS" json:"AGENT_NORNS_EXPLORATION_TIMEOUT_SECONDS"`
+	NornsAllowHumanIntervention    bool             `yaml:"AGENT_NORNS_ALLOW_HUMAN_INTERVENTION" json:"AGENT_NORNS_ALLOW_HUMAN_INTERVENTION"`
+	NornsExtendsAgentsDir          string           `yaml:"AGENT_NORNS_EXTENDS_AGENTS_DIR" json:"AGENT_NORNS_EXTENDS_AGENTS_DIR,omitempty"`
+	NornsCustomSkillsDir           string           `yaml:"AGENT_NORNS_CUSTOM_SKILLS_DIR" json:"AGENT_NORNS_CUSTOM_SKILLS_DIR,omitempty"`
+	MainAgentFile                  string           `yaml:"AGENT_MAINAGENT_FILE" json:"AGENT_MAINAGENT_FILE,omitempty"`
+	NornsCustomAgentsDir           string           `yaml:"AGENT_NORNS_CUSTOM_AGENTS_DIR" json:"AGENT_NORNS_CUSTOM_AGENTS_DIR,omitempty"`
+	CustomAgentsDir                string           `yaml:"AGENT_CUSTOM_AGENTS_DIR" json:"AGENT_CUSTOM_AGENTS_DIR,omitempty"`
+	CustomSkillsDir                string           `yaml:"AGENT_CUSTOM_SKILLS_DIR" json:"AGENT_CUSTOM_SKILLS_DIR,omitempty"`
+	CustomPluginDirs               []string         `yaml:"AGENT_CUSTOM_PLUGIN_DIRS" json:"AGENT_CUSTOM_PLUGIN_DIRS,omitempty"`
+	AgentExec                      []string         `yaml:"AGENT_EXEC" json:"AGENT_EXEC"`
+	ReuseRuntimeDir                string           `yaml:"AGENT_REUSE_RUNTIME_DIR" json:"AGENT_REUSE_RUNTIME_DIR,omitempty"`
+	Source                         string           `yaml:"-" json:"-"`
+	Domain                         *Domain          `yaml:"-" json:"-"`
 	present                        map[string]bool
 	agentExecExplicit              bool
 }
@@ -117,6 +119,14 @@ func Merge(base, override Config) Config {
 			return override.present[key]
 		}
 		return fallback
+	}
+	// Clone the list even when inherited; each Runtime owns its configuration.
+	base.NornsDecisionAdvisors = append(DecisionAdvisors(nil), base.NornsDecisionAdvisors...)
+	if has("AGENT_NORNS_DECIDER_MODEL", override.NornsDeciderModel != "") {
+		base.NornsDeciderModel = override.NornsDeciderModel
+	}
+	if has("AGENT_NORNS_DECISION_ADVISORS", len(override.NornsDecisionAdvisors) > 0) {
+		base.NornsDecisionAdvisors = append(DecisionAdvisors(nil), override.NornsDecisionAdvisors...)
 	}
 	if has("AGENT_TYPE", override.AgentType != "") {
 		base.AgentType = override.AgentType
