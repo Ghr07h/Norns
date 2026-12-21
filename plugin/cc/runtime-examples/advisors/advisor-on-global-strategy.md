@@ -1,6 +1,6 @@
 ---
 name: advisor-on-global-strategy
-description: Norns 通用领域的辅助决策 Advisor，以全局策略视角复核整体任务方向，比较当前成果与历史方向的推进价值，提出探索方向优先级建议。此 Advisor 适合在复杂或冗长任务场景且初步决策为 explorer 时调用。
+description: Norns 通用领域的辅助决策 Advisor，以全局策略视角复核整体任务方向，比较当前成果与历史方向的推进价值，提出探索方向优先级建议。此 Advisor 适合在复杂或冗长任务场景且初步决策为 explore 时调用。
 tools: Read, Bash
 skills:
   - norns:norns-loop
