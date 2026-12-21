@@ -70,6 +70,7 @@ coverage.out
 !/norns/internal/custom_extensions/websearch/
 !/norns/internal/custom_extensions/deepseeksearch/
 !/norns/internal/custom_extensions/tsec/
+!/norns/internal/custom_extensions/redteam/
 
 ## runtime
 agent.yaml
@@ -84,6 +85,7 @@ nornsd[0-9]*.yaml.tmp
 .norns.new.*/
 .norns.old.*/
 **/.norns/
+**/.norns-redteam/
 **/.nornsd/
 **/.nornsd_root/
 .nornsd-token

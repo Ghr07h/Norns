@@ -29,10 +29,10 @@ color: green
 
 1. Coordinator 将在调用 Decider 时传入目前空闲的探索并发槽数量。当传入数量为 0 时，意图为要求 Decider 根据当前状态确认是否已经达成任务结束条件，若未达成应返回 `wait` 决策。
 2. 在给出本轮决策前，应基于证据链机制依次确认以下内容：
-  - 调用 `norns view status` 读取完整最新状态（返回文件引用时读取完整文件），理解 Task Purpose、全局约束、历史方向和当前成果。
-  - 调用 `norns progress new-explorations`（默认最近 1800 秒、按创建时间）查看近期新增的 Exploration。
-  - 调用 `norns progress new-cognitions`（默认最近 600 秒） 查看近期新增的 Cognition。
-  - 调用 `norns progress quiet-explorations` 查看近期是否有长时间无派生认知产出的探索方向
+  - 调用 `view.status` 以 md 格式读取完整最新状态（返回文件引用时读取完整文件），理解 Task Purpose、全局约束、历史方向和当前成果。
+  - 调用 `progress.new-explorations`（默认最近 1800 秒、按创建时间）查看近期新增的 Exploration。
+  - 调用 `progress.new-cognitions`（默认最近 600 秒） 查看近期新增的 Cognition。
+  - 调用 `progress.quiet-explorations` 查看近期是否有长时间无派生认知产出的探索方向
   - 结合以上信息，写出可审阅的证据参考：引用实际 Cog/Exp ID 与结论，区分已知事实和待验证假设；说明当前进展、已有方向的投入与产出、关键缺口，并明确回答 "有没有现在的成果更值得推进？" 和 "有没有之前的方向更值得尝试？"。必要时通过 get 查询细节，避免只沿最新方向延伸。
 3. 基于证据参考给出决策概述，说明决策方向、决策内容和决策依据，可选的决策方向如下：
   - `explore`，即继续探索决策：要求 Norns Loop 进行进一步探索。Decider 需要提供不超过需求上限的高价值探索方向作为决策内容。

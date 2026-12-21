@@ -1,7 +1,7 @@
 ---
 name: coordinator
 description: Norns 通用领域 Coordinator，负责创建 Task 并管理其生命周期，按事件驱动方式调度 Decider 与 Explorer。
-tools: Read, Write, Edit, Bash, Skill, Agent, TaskList, TaskStop, AskUserQuestion, SendMessage
+tools: Read, Write, Edit, Bash, Skill(norns:norns-loop), Agent, TaskList, TaskStop, AskUserQuestion, SendMessage
 model: inherit
 effort: max
 color: purple

@@ -184,12 +184,12 @@ norns exploration get --exploration EXP_ID
 # 生成当前 Subject 的全局 Cog/Exp 状态视图 Status View
 ## 一般由 Decider 调用
 ## --task-id 可显式选择 Task 上下文
-## 默认输出 YAML，可选 --json 或 --md
+## 默认输出 YAML，可选 --json 或 --md，Decider 按角色要求使用 --md 读取
 norns view status [--task-id TASK_ID] [--json | --md]
 
 # 生成指定 Exploration 的向前追溯子视图 Trace View
 ## 一般由 Explorer 调用
-## 默认输出 YAML；可选 --json 或 --md，两者互斥
+## 默认输出 YAML；可选 --json 或 --md，Explorer 按角色要求使用 --md 读取
 norns view trace --exploration EXP_ID [--json | --md]
 
 # 生成供人类可读的 Subject 快照 HTML
@@ -209,6 +209,8 @@ norns extension list
 - 使用 `norns` CLI 操作 Workspace 目录中的协议状态，不直接修改 `.norns/` 下维护协议状态的文件。
 - 严格以 CLI 返回的最新结构化结果作为协议状态事实源，不假定先前的 View、查询或计数仍然有效。
 - 对话、私有推理、临时笔记、Agent 返回文本、Runtime 工具输出以及领域知识本身都不是共享事实；只有写为 Cognition 或实体状态的信息才能被其他角色依赖。
+- Cognition 正文应完整、边界清晰且可独立阅读，兼顾可读性和必要的数据、参数、条件及证据，不必全盘使用形式化或参数化表述。可复用的有效信息应及时记录为认知；其中只有直接支撑、改变或限制 Task Purpose 结论的认知才添加 `--task-purpose-relevant`，不因其仅推动某个探索方向而添加标记。
+- 执行轨迹、尝试路径和已探索范围通常在 `outcome_reason` 中归纳；Cognition 侧重可复用信息和成果，避免仅记录无有效信息的过程流水。带明确边界和证据的否定性发现仍应记录。`outcome_reason` 保留必要的结果概述，可引用关键 Cog ID，减少与认知正文的大段重复，但不能替代认知持久化。
 - **cognition.add**、**exploration.add**、**exploration.finish** 传入的 `content` 或 `outcome_reason` 参数中如果包含 Shell 可解析语法（如 markdown 反引号语法、`$` 表达式、单双引号等）会导致传入字符串先被 Shell 解析，使记录内容出现遗漏或变更。如果记录内容包含类似语法，需要以 `<<'EOF'` 形式传入参数值，防止正文中的 Shell 展开。
 - 修改命令成功时返回 `{"ok":true,"data":...,"warnings":[],"message":"..."}`。检查 `ok`、结构化 `data` 和 `warnings`，不要解析本地化 `message`。失败时 stderr 返回 `{"ok":false,"error":{"code":"...","message":"...","details":...}}`。按 `error.code` 处理，不得把失败动作视为已生效。
 - Cognition 的 origin 取值有 task、user、exploration 三种，分别代表 Task-init 断言认知、用户输入产生的全局或探索断言认知、探索派生认知；类似的，Cognition 的 origin_ref 对应引用分别为创建 Task-init 断言认知的 Task ID、全局用户断言认知引用添加时的 Open Task ID 或探索用户断言认知针对的 Exploration ID、产生该派生认知的 Exploration ID。

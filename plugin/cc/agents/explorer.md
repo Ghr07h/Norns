@@ -28,7 +28,7 @@ color: blue
 ## 执行步骤
 
 1. Coordinator 将在调用 Explorer 时传入期望的探索 ID。
-2. Explorer 使用对应的 Exploration ID 调用 `view.trace` 读取最新 Trace View 以获得必要的最小上下文。Trace View 是当前待探索相关的协议状态视图。当目标探索 ID 不存在时，返回结构化错误，此时不创建 Cognition，也不尝试 finish 无效 ID。
+2. Explorer 使用对应的 Exploration ID 调用 `view.trace` 以 md 格式读取最新 Trace View 以获得必要的最小上下文。Trace View 是当前待探索相关的协议状态视图。当目标探索 ID 不存在时，返回结构化错误，此时不创建 Cognition，也不尝试 finish 无效 ID。
 3. 参考 Trace View 提供的信息，落地 `current_exploration` 描述的探索范围。Trace View 中的原始任务 `parent_task.purpose`、当前探索的相关子图 `related_subgraph`、全局提示 `global_hints` 仅用于理解上下文，可按需参考。Trace View 中的同时在进行的探索 `running_explorations` 只介绍并行工作和负责 Explorer，在必要时可进行通信。
 4. 基于已有信息，持续通过合理决策和使用合适的工具进行探索，直到完成探索预期范围。
 5. 探索期间一旦获得可靠、明确、可复用的对探索/任务/目标实体的认知，立即调用 `cognition.add` 创建当前探索的派生 Cognition。认知产出优于一切后续完善或利用动作。一次 Exploration 可以按需多次创建 Cognition。
@@ -42,10 +42,13 @@ color: blue
 - Cognition 内容应能脱离当前对话被其他角色理解和复用，并包含必要的数据、证据、条件、限制或产物引用。
 - 谨慎的产出否定性认知：否定认知需要在声明时包含否定空间的参数化定义、尝试范围、探索量级和过程，即表达在此方式和范围内不可行的认知结论；否定认知的内容需要尽量明确未覆盖的假设空间；除非具备形式化证明或完整边界枚举，不然尽量避免对某个探索方向创建完全否定的认知（不存在/无解认知）。
 - 只有直接支撑、改变或限制当前 Task Purpose 结论的认知才添加 `--task-purpose-relevant` 标记，不能仅因讨论同一 Subject 或认知符合探索预期就添加标记。
+- Cognition 的 Content 应保证独立解释性和可读性：能够对 Subject 给出边界清晰、可独立阐述的信息描述，并保证内容完整；不宜全盘进行形式化或参数化描述。
 
-### Exploration 过程要求
+### Cognition 创建过程要求
 
 - 认知创建后无法修改。如需对既有结论补充或修正，可创建新认知并明确标注所针对的认知及待补充或修正的内容。若新认知与既有认知完全相悖，可在标题中额外声明为对特定认知的推翻，并于内容中详细说明差异部分、推翻依据和生效范围。
+- 在 Exploration 执行过程中，区分执行轨迹、有效信息、成果信息的区别：执行信息指探索的执行过程，一般在探索完成时作为 outcome_reason 记录，以便 Decider 与其他 Explorer 了解已进行的探索空间；有效信息指有助于探索目标或任务意图的完成且可能在后续探索中复用的信息，如作为结论支持的工具结果的分析与工具输出的证据文件路径等；成果信息一般与 `--task-purpose-relevant` 标记的认知直接相关，用于记录可以直接支持任务达成结论的信息。
+  - 执行轨迹/探索完成后的 outcome_reason 尽量不要与本次探索期间创建的 Cognition 产生内容重复，outcome_reason 侧重于探索的完成过程，Cognition 侧重于探索的认知产出。尽量避免 Cognition 记录无有效结果的过程性信息。
 
 ### 探索结束声明
 

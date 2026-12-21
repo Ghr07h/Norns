@@ -639,6 +639,8 @@ Explorer 必须：
 
 Explorer 不得创建新的 Exploration、决定 Task outcome 或关闭 Task。`outcome_reason` 只描述本次 Exploration 的执行结果，不能替代应持久化的派生 Cognition。
 
+执行轨迹通常归纳在 `outcome_reason` 中，说明尝试路径、已探索范围及结果；Cognition 记录可供后续探索复用的有效信息和成果，正文应该边界清晰、完整且可独立阅读，避免仅记录无可复用信息的过程流水。具有明确适用范围和证据的否定性发现仍属于可复用认知。`outcome_reason` 应保留必要的结果概述，可以引用关键 Cog ID，避免大段重复认知正文；可复用信息不得仅因已写入执行总结而省略 Cognition 记录。
+
 ## 6. 事件驱动调度与恢复
 
 Norns 的调度发生在 Runtime 中，由 Coordinator 响应协议状态变化和外部执行事件进行。调度过程不是持久化协议实体；除显式协议动作产生的实体及关系变化外，不形成额外的共享协议状态。

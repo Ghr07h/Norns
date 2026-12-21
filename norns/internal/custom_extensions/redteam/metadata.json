@@ -1,0 +1,9 @@
+{
+  "name": "redteam",
+  "version": "0.1.0",
+  "description": "维护工作区 Redteam 资产台账，支持 URI/CSV 录入、按 Host/Service/URI 查看以及 Web URI 测试覆盖标记与覆盖率统计。覆盖仅表示已尝试，不代表无进一步利用空间。",
+  "requirements": [
+    "在当前 Subject 工作区执行；台账保存在 .norns-redteam/ 中。"
+  ],
+  "release_files": []
+}
