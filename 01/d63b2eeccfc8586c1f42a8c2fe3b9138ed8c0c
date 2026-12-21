@@ -1,0 +1,16 @@
+domain/redteam/higher_order_advisors/advisor-for-redteam-on-global-strategy.md
+  h_32bccb164adb56 3
+plugin/cc/runtime-examples/advisors/advisor-on-global-strategy.md
+  h_32bccb164adb56 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "01d63b2eeccfc8586c1f42a8c2fe3b9138ed8c0c",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
