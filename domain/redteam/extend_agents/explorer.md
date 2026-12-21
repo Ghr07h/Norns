@@ -1,7 +1,7 @@
 
-## 红队领域 Meta 结构要求
+## 红队领域 Meta 结构
 
-在 AD/多阶段渗透类 CTF 、渗透测试、红队攻防类型的任务中，必须使用 `meta` 参数提供 Cognition 元信息，供后续参数化查询。
+在 Redteam 领域的 AD/多阶段渗透类 CTF 、渗透测试、红队攻防类型的任务中，必须使用 `meta` 参数提供 Cognition 元信息，供后续参数化查询。
 
 根据 Cognition 节点内容选择合适的 meta 的 type 取值和对应结构，可用 meta 结构如下：
 
