@@ -1,0 +1,30 @@
+container/redteam/entrypoint_for_tsec.py
+  s_285d048b31186e::t_1297eac4a4be9a 33-37,207-211,221
+container/README.md
+  s_285d048b31186e::t_b8fe27f73ebdb7 178-179,332
+  s_285d048b31186e::t_bc07989ce684b4 229
+container/redteam/entrypoint.py
+  s_285d048b31186e::t_1297eac4a4be9a 33-37,169-173,183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "96be688dc7c2177dd3e13daeb9ff8b98ef0a2add",
+  "prompts": {},
+  "sessions": {
+    "s_285d048b31186e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2987b-ff28-7763-979f-590a26797b95",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1297eac4a4be9a": 28,
+    "t_35f04980a285b5": 30,
+    "t_b8fe27f73ebdb7": 28,
+    "t_bc07989ce684b4": 28
+  }
+}
