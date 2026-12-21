@@ -1,0 +1,82 @@
+norns/internal/custom_extensions/redteam/README.md
+  s_285d048b31186e::t_d26a955f8b289a 33,44,49-62,104-107,122,129-131
+  s_285d048b31186e::t_e966d64be63a47 1-32,34-43,45-48,63-103,108-121,123-128,132-168
+norns/internal/custom_extensions/redteam/uri.go
+  s_285d048b31186e::t_4dab04a8579c64 39
+  s_285d048b31186e::t_f526e77cbadd8b 20-21,77-81,84,113
+  s_285d048b31186e::t_c1361af557690b 17-19,22
+  s_285d048b31186e::t_70a3cd4ef74974 1-16,23-38,40-76,82-83,85-90,93-112,114-117
+  s_285d048b31186e::t_1e75318243128a 91-92
+norns/internal/custom_extensions/redteam/assets.go
+  s_285d048b31186e::t_70a3cd4ef74974 1-71,76-78,83-107,112,115,118-156,158-179
+  s_285d048b31186e::t_f526e77cbadd8b 72-75,79-82,108-111,113-114,116-117,157
+norns/internal/custom_extensions/redteam/metadata.json
+  s_285d048b31186e::t_be42f66cea2a5e 1-9
+norns/internal/custom_extensions/redteam/assets_test.go
+  s_285d048b31186e::t_796cd0ad6775f5 1-4,6-9,11-16,21-32,34-36,38-45,108-249
+  s_285d048b31186e::t_78330f1ef81404 17-20
+  s_285d048b31186e::t_8a64ecf54ed127 5,10,33,37,46-107
+plugin/cc/skills/norns-loop/SKILL.md
+  s_f4c4b97d252b49::t_2a59a187b531ce 212-213
+norns/internal/custom_extensions/redteam/store.go
+  s_285d048b31186e::t_6b6b3864b23bbe 1-86,88-89,91-92,94-97,99-100,102-105,108-115,117,119,124-150,152-172,174-190,192-231,234-241,244-250,254-284,286,289-293,296,300-337
+  s_285d048b31186e::t_4dab04a8579c64 87,90,93,98,101,118,120-121,123,151,285,288
+  s_285d048b31186e::t_36adb8ea22b369 106-107,116,122,191,232-233,242-243,251-253,287,294-295,297-299
+  s_285d048b31186e::t_7c2e5e8db2cca0 173
+documents/protocol/protocol.md
+  s_f4c4b97d252b49::t_2a59a187b531ce 642-643
+.gitignore
+  s_285d048b31186e::t_70a3cd4ef74974 73,88
+norns/internal/custom_extensions/redteam/cmd/norns-redteam/main.go
+  s_285d048b31186e::t_be42f66cea2a5e 1-30,37-39,41-101,103-139
+  s_285d048b31186e::t_a7516fd9fbc86e 31-32,34-36,40
+  s_285d048b31186e::t_bbaffc042aa27d 33
+  s_285d048b31186e::t_d26a955f8b289a 102
+norns/internal/custom_extensions/redteam/cmd/norns-redteam/main_test.go
+  s_285d048b31186e::t_796cd0ad6775f5 1-83,119-144
+  s_285d048b31186e::t_8a64ecf54ed127 84-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "5c245cfd2bd00f0aadb9e0845c91aa0fa3ac90cc",
+  "prompts": {},
+  "sessions": {
+    "s_285d048b31186e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2987b-ff28-7763-979f-590a26797b95",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    },
+    "s_f4c4b97d252b49": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27db8-12b8-75e0-94a8-40b98b378139",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1e75318243128a": 7,
+    "t_2a59a187b531ce": 63,
+    "t_2d2bb834068b62": 7,
+    "t_36adb8ea22b369": 15,
+    "t_4dab04a8579c64": 16,
+    "t_6b6b3864b23bbe": 7,
+    "t_70a3cd4ef74974": 7,
+    "t_78330f1ef81404": 7,
+    "t_796cd0ad6775f5": 7,
+    "t_7c2e5e8db2cca0": 7,
+    "t_8a64ecf54ed127": 15,
+    "t_a7516fd9fbc86e": 7,
+    "t_bbaffc042aa27d": 7,
+    "t_be42f66cea2a5e": 7,
+    "t_c1361af557690b": 15,
+    "t_d26a955f8b289a": 15,
+    "t_e966d64be63a47": 7,
+    "t_f526e77cbadd8b": 15
+  }
+}
