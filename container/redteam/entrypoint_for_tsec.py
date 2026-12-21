@@ -30,6 +30,11 @@ NORNSD_BIN = Path("/norns/bin/nornsd")
 BENCHMARK_BIN = Path("/norns/benchmark/benchmark_for_tsec.py")
 REDTEAM_DOMAIN_DIR = "/norns/domain/redteam/extend_agents"
 REDTEAM_SKILLS_DIR = "/norns/domain/redteam/custom_skills"
+DEFAULT_LLM_COMPACT_WINDOW = "256000"
+REDTEAM_ADVISOR_FILES = (
+    "/norns/domain/redteam/higher_order_advisors/advisor-for-redteam-on-critic.md",
+    "/norns/domain/redteam/higher_order_advisors/advisor-for-redteam-on-global-strategy.md",
+)
 
 SERVER_CONCURRENCY = 3
 DEFAULT_SERVER_HOST = "0.0.0.0"
@@ -199,6 +204,11 @@ def write_agent_config(model: str, cfg_path: Path, token: str) -> dict:
         "AGENT_NORNS_EXTENDS_AGENTS_DIR": REDTEAM_DOMAIN_DIR,
         "AGENT_NORNS_CUSTOM_SKILLS_DIR": REDTEAM_SKILLS_DIR,
         "AGENT_NORNS_CUSTOM_AGENTS_DIR": "",
+        "AGENT_LLM_COMPACT_WINDOW": DEFAULT_LLM_COMPACT_WINDOW,
+        "AGENT_NORNS_DECISION_ADVISORS": [
+            {"file": file, "model": os.environ.get("AGENT_NORNS_DECISION_ADVISORS_MODEL", "").strip()}
+            for file in REDTEAM_ADVISOR_FILES
+        ],
         "AGENT_CUSTOM_AGENTS_DIR": "",
         "AGENT_CUSTOM_SKILLS_DIR": "",
         "AGENT_CUSTOM_PLUGIN_DIRS": [],
@@ -208,6 +218,7 @@ def write_agent_config(model: str, cfg_path: Path, token: str) -> dict:
     if not enabled or os.environ.get("AGENT_REUSE_RUNTIME_DIR"):
         config["AGENT_NORNS_EXTENDS_AGENTS_DIR"] = ""
         config["AGENT_NORNS_CUSTOM_SKILLS_DIR"] = ""
+        config["AGENT_NORNS_DECISION_ADVISORS"] = []
 
     for name in STRING_FIELDS:
         if name in os.environ:

@@ -30,6 +30,11 @@ DEFAULT_ALLOW_HUMAN_INTERVENTION = False
 DEFAULT_NORNS_ENABLE = True
 DEFAULT_NORNS_EXTENDS_AGENTS_DIR = "/norns/domain/redteam/extend_agents"
 DEFAULT_NORNS_CUSTOM_SKILLS_DIR = "/norns/domain/redteam/custom_skills"
+DEFAULT_LLM_COMPACT_WINDOW = "256000"
+REDTEAM_ADVISOR_FILES = (
+    "/norns/domain/redteam/higher_order_advisors/advisor-for-redteam-on-critic.md",
+    "/norns/domain/redteam/higher_order_advisors/advisor-for-redteam-on-global-strategy.md",
+)
 
 REQUIRED_ENV = ("AGENT_LLM_URL", "AGENT_LLM_KEY", "AGENT_LLM_MODEL")
 STRING_FIELDS = (
@@ -161,6 +166,11 @@ def load_runtime_config() -> dict:
         "AGENT_NORNS_EXTENDS_AGENTS_DIR": DEFAULT_NORNS_EXTENDS_AGENTS_DIR,
         "AGENT_NORNS_CUSTOM_SKILLS_DIR": DEFAULT_NORNS_CUSTOM_SKILLS_DIR,
         "AGENT_NORNS_CUSTOM_AGENTS_DIR": "",
+        "AGENT_LLM_COMPACT_WINDOW": DEFAULT_LLM_COMPACT_WINDOW,
+        "AGENT_NORNS_DECISION_ADVISORS": [
+            {"file": file, "model": os.environ.get("AGENT_NORNS_DECISION_ADVISORS_MODEL", "").strip()}
+            for file in REDTEAM_ADVISOR_FILES
+        ],
         "AGENT_CUSTOM_AGENTS_DIR": "",
         "AGENT_CUSTOM_SKILLS_DIR": "",
         "AGENT_CUSTOM_PLUGIN_DIRS": [],
@@ -170,6 +180,7 @@ def load_runtime_config() -> dict:
     if not enabled or os.environ.get("AGENT_REUSE_RUNTIME_DIR"):
         config["AGENT_NORNS_EXTENDS_AGENTS_DIR"] = ""
         config["AGENT_NORNS_CUSTOM_SKILLS_DIR"] = ""
+        config["AGENT_NORNS_DECISION_ADVISORS"] = []
 
     for name in STRING_FIELDS:
         if name in os.environ:
