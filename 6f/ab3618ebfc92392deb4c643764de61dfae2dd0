@@ -1,0 +1,22 @@
+container/redteam/benchmark_modes.py
+  s_285d048b31186e::t_ffc15bcb3b4961 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "6fab3618ebfc92392deb4c643764de61dfae2dd0",
+  "prompts": {},
+  "sessions": {
+    "s_285d048b31186e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2987b-ff28-7763-979f-590a26797b95",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_ffc15bcb3b4961": 32
+  }
+}
