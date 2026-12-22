@@ -14,7 +14,7 @@ BENCHMARKS = {
     "tsec": Benchmark(
         entrypoint="/norns/benchmark/entrypoint_for_tsec.py",
         script="/norns/benchmark/benchmark_for_tsec.py",
-        commands=("norns-tsec",),
+        commands=("norns-tsec", "norns-redteam"),
     ),
 }
 
