@@ -1,0 +1,46 @@
+nornsd/README.md
+  s_285d048b31186e::t_296207a8eebd58 152
+nornsd/internal/plugin/cc/decision_advisors_test.go
+  s_285d048b31186e::t_e86a74031d30fb 203-204,207-208
+  s_285d048b31186e::t_1df0dac3425297 216,221-223,230-231
+  s_285d048b31186e::t_a62fca1f96e971 167,184,190-192,194,197,206,240,245
+  s_285d048b31186e::t_296207a8eebd58 224-229,232
+  s_285d048b31186e::t_fe0ab700700715 51,62,84-85,155-158,201
+plugin/cc/hooks/decision_advisors.awk
+  s_285d048b31186e::t_e86a74031d30fb 188-189
+  s_285d048b31186e::t_a62fca1f96e971 103-105,190,193
+  s_285d048b31186e::t_1df0dac3425297 147-149,194
+  s_285d048b31186e::t_296207a8eebd58 151,159
+nornsd/internal/plugin/cc/generator.go
+  s_285d048b31186e::t_f4f5a5bb648f94 140,147-148
+plugin/cc/runtime-examples/README.md
+  s_285d048b31186e::t_296207a8eebd58 26
+  s_285d048b31186e::t_f4f5a5bb648f94 28
+  s_285d048b31186e::t_cf6007cfec4a5f 27
+nornsd/internal/plugin/cc/decision_advisors.go
+  s_285d048b31186e::t_296207a8eebd58 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "853d2814fed181e049334882a328391d0e9f0ec8",
+  "prompts": {},
+  "sessions": {
+    "s_285d048b31186e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2987b-ff28-7763-979f-590a26797b95",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1df0dac3425297": 52,
+    "t_296207a8eebd58": 53,
+    "t_a62fca1f96e971": 49,
+    "t_e86a74031d30fb": 50,
+    "t_f4f5a5bb648f94": 43,
+    "t_fe0ab700700715": 43
+  }
+}
