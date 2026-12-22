@@ -1,0 +1,50 @@
+well/src-tauri/src/api/archive.rs
+  s_285d048b31186e::t_99ad4bf385a2d6 3,79,135-145,151
+  s_285d048b31186e::t_49c6b3519ba4ac 146-150,152-155,250-261,264-267
+  s_285d048b31186e::t_cf6b16bd435037 239-249,262-263,268-279
+  s_285d048b31186e::t_639b55c01b4170 156-157
+nornsd/README.md
+  s_285d048b31186e::t_cf6b16bd435037 190-198
+nornsd/internal/app/archives.go
+  s_285d048b31186e::t_dc88f1ce1f705e 128
+well/src-tauri/Cargo.toml
+  s_285d048b31186e::t_99ad4bf385a2d6 17
+well/src/styles/global.css
+  s_285d048b31186e::t_1c42a72af30735 93
+well/README.md
+  s_285d048b31186e::t_cf6b16bd435037 43-44
+well/src/i18n/zh.ts
+  s_285d048b31186e::t_1c42a72af30735 5
+well/src/i18n/en.ts
+  s_285d048b31186e::t_1c42a72af30735 5
+nornsd/internal/httpapi/archive_scopes_test.go
+  s_285d048b31186e::t_dc88f1ce1f705e 9,13,45,47-51,58-66
+well/src/routes/server/ArchiveDialog.tsx
+  s_285d048b31186e::t_1c42a72af30735 57,61-65
+well/src-tauri/Cargo.lock
+  s_285d048b31186e::t_715e904213f6d1 5232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "f5ad44a37fe8d56b385652f309601c8f635220c0",
+  "prompts": {},
+  "sessions": {
+    "s_285d048b31186e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2987b-ff28-7763-979f-590a26797b95",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1c42a72af30735": 60,
+    "t_49c6b3519ba4ac": 59,
+    "t_99ad4bf385a2d6": 59,
+    "t_cf6b16bd435037": 59,
+    "t_dc88f1ce1f705e": 58,
+    "t_e9b488bb9b5bf4": 58
+  }
+}
