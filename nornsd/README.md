@@ -187,13 +187,15 @@ Status/Trace 默认 YAML，可选 json/md，原样返回完整 UTF-8 正文。No
 
 统一使用 `GET /api/archive`，scope 必填：
 
-| 参数 | 目录 |
-| --- | --- |
-| scope=subject | 整个 Root，含 .nornsd/ 和其他文件。 |
-| scope=subject&subject_id=UUID | 对应 Subject 工作目录，含 .norns/，不含移出的配置、日志和 transcript。 |
-| scope=rundata | 整个 .nornsd/。 |
-| scope=rundata&subject_id=UUID | 对应 Subject 的运行数据目录。 |
-| scope=rundata&subject_id=UUID&runtime_id=UUID | 对应 Subject 下的 Runtime 运行数据目录。 |
+| 参数 | 目录 | 文件名 |
+| --- | --- | --- |
+| scope=subject | 整个 Root，含 .nornsd/ 和其他文件。 | `nornsd-root-<时间戳>.tar.gz` |
+| scope=subject&subject_id=UUID | 对应 Subject 工作目录，含 .norns/，不含移出的配置、日志和 transcript。 | `subject-<Subject ID>-<时间戳>.tar.gz` |
+| scope=rundata | 整个 .nornsd/。 | `nornsd-rundata-<时间戳>.tar.gz` |
+| scope=rundata&subject_id=UUID | 对应 Subject 的运行数据目录。 | `subject-rundata-<Subject ID>-<时间戳>.tar.gz` |
+| scope=rundata&subject_id=UUID&runtime_id=UUID | 对应 Subject 下的 Runtime 运行数据目录。 | `runtime-<Runtime ID>-<时间戳>.tar.gz` |
+
+时间戳使用 UTC，格式为 `YYYYMMDDTHHMMSS.nnnnnnnnnZ`。
 
 runtime_id 必须同时提供 subject_id 且只能用于 rundata，归属不匹配返回 404。旧 Subject archive 路由不保留。
 

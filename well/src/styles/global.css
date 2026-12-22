@@ -90,6 +90,7 @@ h4 { font-size: 14px; line-height: 1.5; }
 .password-input > input { padding-right: 44px; }
 .password-input > .icon-button { position: absolute; top: 3px; right: 3px; }
 .form-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.archive-hints { display: grid; gap: 8px; margin: 24px 0 0; padding-left: 20px; color: var(--muted); font-size: 13px; }
 .form-grid label:not(.check-row), .parameter-field, .instruction-composer label { display: grid; gap: 7px; color: var(--muted); font-size: 13px; font-weight: 600; }
 input, select, textarea { min-width: 0; width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius-control); color: var(--ink); background: var(--surface); font-size: 14px; }
 input:hover, select:hover, textarea:hover { border-color: var(--muted); }

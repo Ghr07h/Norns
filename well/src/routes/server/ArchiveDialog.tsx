@@ -54,11 +54,15 @@ export function ArchiveDialog({ open, connection, subjects, selectedSubject, onC
     <button className="button secondary" onClick={() => { if (busy && requestId.current) void cancelArchive(requestId.current); else onClose(); }}>{busy ? t("archive.cancelDownload") : t("common.close")}</button>
     <button className="button primary" disabled={busy || requiresSubject && (!subjectId || subject?.state !== "idle") || kind === "runtime" && !runtimeId} onClick={() => void start()}><Download />{t("archive.download")}</button>
   </>}>
-    <fieldset disabled={busy} className="form-grid form-fieldset"><label>{t("archive.scope")}<select value={kind} onChange={(e) => setKind(e.target.value as Kind)}>{(["root", "subject", "rundata", "subject-rundata", "runtime"] as Kind[]).map((value) => <option key={value} value={value}>{t(`archive.scopes.${value}`)}</option>)}</select></label>
+    <fieldset disabled={busy} className="form-grid form-fieldset"><label>{t("archive.scope")}<select value={kind} onChange={(e) => setKind(e.target.value as Kind)}>{(["root", "rundata", "subject", "subject-rundata", "runtime"] as Kind[]).map((value) => <option key={value} value={value}>{t(`archive.scopes.${value}`)}</option>)}</select></label>
       {requiresSubject && <label>{t("subject.id")}<select value={subjectId} onChange={(e) => setSubjectId(e.target.value)}><option value="">{t("archive.chooseSubject")}</option>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name || s.id} · {t(`status.${s.state}`)}</option>)}</select></label>}
       {kind === "runtime" && <label>{t("subject.runtimeId")}<input list="archive-runtimes" value={runtimeId} onChange={(e) => setRuntimeId(e.target.value)} placeholder="Runtime UUID" /><datalist id="archive-runtimes">{runtimes.map((r) => <option key={r.id} value={r.id}>{r.state}</option>)}</datalist>{runtimeError && <><p className="form-error">{runtimeError}</p><button className="button secondary" onClick={() => setLoadRevision((v) => v + 1)}>{t("common.retry")}</button></>}</label>}
     </fieldset>
-    <p>{t("archive.hint")}</p>
+    <ul className="archive-hints">
+      <li>{t("archive.hints.idle")}</li>
+      <li>{t("archive.hints.packing")}</li>
+      <li>{t("archive.hints.timeout")}</li>
+    </ul>
     {requiresSubject && subject && subject.state !== "idle" && <p className="notice warning">{t("errors.SUBJECT_NOT_IDLE")}</p>}
     {busy && <p role="status">{progress ? `${t("archive.downloading")} ${formatBytes(progress.received)}${progress.total ? ` / ${formatBytes(progress.total)}` : ""}` : t("archive.preparing")}</p>}
     {error && <p className="notice warning" role="alert">{error}</p>}

@@ -1,5 +1,6 @@
 use std::{path::Path, time::Duration};
 
+use chrono::{DateTime, Utc};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
@@ -75,7 +76,7 @@ pub async fn download_archive(
         app.dialog()
             .file()
             .add_filter("tar.gz", &["tar.gz"])
-            .set_file_name(format!("well-{}-archive.tar.gz", input.scope))
+            .set_file_name(archive_filename(&input, Utc::now())?)
             .save_file(move |file| {
                 let _ = sender.send(file);
             });
@@ -129,6 +130,29 @@ pub fn cancel_archive(state: State<'_, AppState>, request_id: String) -> Result<
         let _ = sender.send(());
     }
     Ok(())
+}
+
+fn archive_filename(input: &ArchiveInput, now: DateTime<Utc>) -> Result<String, ClientError> {
+    let prefix = match (
+        input.scope.as_str(),
+        input.subject_id.as_deref(),
+        input.runtime_id.as_deref(),
+    ) {
+        ("subject", None, None) => "nornsd-root".to_owned(),
+        ("subject", Some(subject), None) => format!("subject-{subject}"),
+        ("rundata", None, None) => "nornsd-rundata".to_owned(),
+        ("rundata", Some(subject), None) => format!("subject-rundata-{subject}"),
+        ("rundata", Some(_), Some(runtime)) => format!("runtime-{runtime}"),
+        _ => {
+            return Err(ClientError::protocol(
+                "invalid archive scope or identifier combination",
+            ))
+        }
+    };
+    Ok(format!(
+        "well-{prefix}-{}.tar.gz",
+        now.format("%Y%m%dT%H%M%S.%fZ")
+    ))
 }
 
 // Keep the old destination intact until a complete response is on disk. The
@@ -211,6 +235,47 @@ mod tests {
     use super::*;
     use httpmock::{Method::GET, MockServer};
     use std::io::{Read, Write};
+
+    #[test]
+    fn filenames_distinguish_all_five_scopes_with_a_local_utc_timestamp() {
+        let subject = "11111111-1111-4111-8111-111111111111";
+        let runtime = "22222222-2222-4222-8222-222222222222";
+        let now = DateTime::parse_from_rfc3339("2026-12-22T18:20:30.123456789+08:00")
+            .unwrap()
+            .with_timezone(&Utc);
+        for (scope, subject_id, runtime_id, prefix) in [
+            ("subject", None, None, "nornsd-root".to_owned()),
+            ("subject", Some(subject), None, format!("subject-{subject}")),
+            ("rundata", None, None, "nornsd-rundata".to_owned()),
+            (
+                "rundata",
+                Some(subject),
+                None,
+                format!("subject-rundata-{subject}"),
+            ),
+            (
+                "rundata",
+                Some(subject),
+                Some(runtime),
+                format!("runtime-{runtime}"),
+            ),
+        ] {
+            let input = ArchiveInput {
+                connection: ConnectionInput {
+                    base_url: "http://localhost".into(),
+                    password: "test".into(),
+                },
+                request_id: "unused".into(),
+                scope: scope.into(),
+                subject_id: subject_id.map(str::to_owned),
+                runtime_id: runtime_id.map(str::to_owned),
+            };
+            assert_eq!(
+                archive_filename(&input, now).unwrap(),
+                format!("well-{prefix}-20261222T102030.123456789Z.tar.gz"),
+            );
+        }
+    }
 
     #[tokio::test]
     async fn streams_download_and_preserves_destination_on_api_failure() {

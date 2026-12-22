@@ -6,9 +6,11 @@ import (
 	"compress/gzip"
 	"context"
 	"io"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -40,17 +42,27 @@ func TestUnifiedArchiveFiveScopesAndInvalidCombinations(t *testing.T) {
 	for _, tc := range []struct {
 		query                   string
 		work, launch, db, extra bool
+		filenamePrefix          string
 	}{
-		{"scope=subject", true, true, true, true},
-		{"scope=subject&subject_id=" + subject.ID, true, false, false, false},
-		{"scope=rundata", false, true, true, false},
-		{"scope=rundata&subject_id=" + subject.ID, false, true, false, false},
-		{"scope=rundata&subject_id=" + subject.ID + "&runtime_id=" + rid, false, true, false, false},
+		{"scope=subject", true, true, true, true, "nornsd-root"},
+		{"scope=subject&subject_id=" + subject.ID, true, false, false, false, "subject-" + subject.ID},
+		{"scope=rundata", false, true, true, false, "nornsd-rundata"},
+		{"scope=rundata&subject_id=" + subject.ID, false, true, false, false, "subject-rundata-" + subject.ID},
+		{"scope=rundata&subject_id=" + subject.ID + "&runtime_id=" + rid, false, true, false, false, "runtime-" + rid},
 	} {
 		t.Run(tc.query, func(t *testing.T) {
 			response := authenticatedRequest(t, server, http.MethodGet, "/api/archive?"+tc.query)
 			if response.Code != 200 {
 				t.Fatalf("%d %s", response.Code, response.Body.String())
+			}
+			disposition, params, err := mime.ParseMediaType(response.Header().Get("Content-Disposition"))
+			filename := params["filename"]
+			if err != nil || disposition != "attachment" || !strings.HasPrefix(filename, tc.filenamePrefix+"-") || !strings.HasSuffix(filename, ".tar.gz") {
+				t.Fatalf("unexpected archive filename: %q (%v)", filename, err)
+			}
+			stamp := strings.TrimSuffix(strings.TrimPrefix(filename, tc.filenamePrefix+"-"), ".tar.gz")
+			if _, err := time.Parse("20060102T150405.000000000Z", stamp); err != nil {
+				t.Fatalf("invalid filename timestamp: %q: %v", stamp, err)
 			}
 			gz, err := gzip.NewReader(bytes.NewReader(response.Body.Bytes()))
 			if err != nil {

@@ -5229,6 +5229,7 @@ dependencies = [
 name = "well"
 version = "0.3.4"
 dependencies = [
+ "chrono",
  "futures-util",
  "httpmock",
  "reqwest",

@@ -125,6 +125,7 @@ func (s *Service) Archive(ctx context.Context, scope, subjectID, runtimeID strin
 			}
 		} else {
 			path = s.Owner.SubjectData(subjectID)
+			prefix = "subject-rundata-" + subjectID
 			if runtimeID != "" {
 				if _, err = s.Store.GetRuntime(ctx, subjectID, runtimeID, false); err != nil {
 					return nil, err
