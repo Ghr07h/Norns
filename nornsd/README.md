@@ -149,7 +149,7 @@ Norns 模式只加载生成的 norns-plugin，不允许额外 Plugin；`AGENT_NO
 
 仅名称匹配且正文包含 `{{NORNS_DECIDE_ADVISORS}}` 的 Decider 才注入顾问说明和 Agent 工具。启用时占位符替换为调用说明及 `norns:<name>` / description 列表；停用时替换为“本次执行不启用高阶辅助顾问机制。”，不新增工具或 Hook。无占位符的自定义 Decider 仍可应用模型覆盖。改写只发生在 Runtime Plugin 副本中，源文件保持独立。顾问不加入 Coordinator 常规白名单。
 
-至少一个 Decider 启用顾问时，Linux/macOS Plugin 注册独立 sh/awk PreToolUse Hook，解析真实 JSON 结构，使用顶层 agent_type 识别调用者、tool_input.subagent_type 识别目标，规范化可选 norns: 前缀。Decider 只能调用配置顾问，其他角色不能调用顾问，Coordinator 正常派发不受影响。顾问工具强制为 Read/Bash，并移除源定义的自动 Skill、MCP、Hook、memory、isolation 和 permissionMode 配置（含 YAML 合并继承项）；Bash 仅允许内置 Norns 只读查询（workspace check、task list、cognition get/meta、exploration get、progress 五项、view status/trace、version/help），拒绝写命令、扩展、解释器、shell 组合、重定向及展开。允许生成 `.norns/view/` 缓存。Windows 目前拒绝启用顾问，避免发布未受保护的角色。
+至少一个 Decider 启用顾问时，Linux/macOS Plugin 注册独立 sh/awk PreToolUse Hook，解析真实 JSON 结构，使用顶层 agent_type 识别调用者、tool_input.subagent_type 识别目标，规范化可选 norns: 前缀。Decider 只能调用配置顾问，其他角色不能调用顾问，Coordinator 正常派发不受影响。顾问工具强制为 Read/Bash，并移除源定义的自动 Skill、MCP、Hook、memory、isolation 和 permissionMode 配置（含 YAML 合并继承项）；Bash 每次仅允许一条内置 Norns 只读查询（workspace check、task list、cognition get/meta、exploration get、progress 五项、view status/trace、version/help）、Redteam 资产只读查询（norns redteam asset list、norns redteam asset coverage-rate，可加 --full），或文件与目录查看命令 pwd、ls、cat、head、tail、wc，拒绝写命令（含 asset add/cover）、其他扩展命令、解释器、shell 组合、重定向及展开。允许生成 `.norns/view/` 缓存。Windows 目前拒绝启用顾问，避免发布未受保护的角色。
 
 Decider 完整读图后观察近期 Exp/Cog，写出引用真实记录的证据链，并评估当前成果和历史方向，再形成决策概述。顾问按需仅接收概述，自行查询上下文，输出形式不限；咨询失败时依据可用证据继续。无顾问时概述即最终决策，有顾问时咨询后再形成最终决策，然后才 add/retry。证据链及顾问回复不新增协议实体或 Cognition。
 

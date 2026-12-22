@@ -100,8 +100,9 @@ function value(path,depth,    c,key,p,idx,literal) {
     }
     return 0
 }
-function deny() {
-    print "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Norns advisor policy requires a Decider-to-advisor call and read-only Norns commands.\"}}"
+function deny(reason) {
+    if(reason=="")reason="Norns advisor guard could not validate the request."
+    print "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"" reason "\"}}"
     exit
 }
 function normalize(name) {sub(/^norns:/,"",name);return name}
@@ -143,8 +144,11 @@ function tokenize(command,    i,c,q,word,started,n,nextc) {
 }
 function readonly(command,    n,i,group,leaf) {
     n=tokenize(command)
+    if(n<1)return 0
+    # These utilities only inspect files/directories and write to standard output.
+    if(args[1]=="pwd" || args[1]=="ls" || args[1]=="cat" || args[1]=="head" || args[1]=="tail" || args[1]=="wc")return 1
     if(n<2 || args[1]!="norns")return 0
-    # Only these built-in leaves are allowed, never arbitrary extension commands.
+    # Allow built-in queries and the explicit Redteam asset read-only leaves.
     group=args[2];leaf=args[3]
     if(group=="version" || group=="help")return n==2
     if(n<3)return 0
@@ -152,6 +156,7 @@ function readonly(command,    n,i,group,leaf) {
          (group=="task" && leaf=="list") ||
          (group=="cognition" && (leaf=="get" || leaf=="meta")) ||
          (group=="exploration" && leaf=="get") ||
+         (group=="redteam" && leaf=="asset" && n>=4 && (args[4]=="list" || args[4]=="coverage-rate")) ||
          (group=="progress" && (leaf=="todo-explorations" || leaf=="running-explorations" || leaf=="new-cognitions" || leaf=="new-explorations" || leaf=="quiet-explorations")) ||
          (group=="view" && (leaf=="status" || leaf=="trace"))))return 0
     # View rendering only supports non-executing formats; reject visual/open options.
@@ -180,9 +185,12 @@ END {
     if(tool=="Agent") {
         target=normalize(vals[child(input,"subagent_type")])
         if(types[child(input,"subagent_type")]!="string")deny()
-        if((decider(caller) && !(target in advisors)) || ((target in advisors) && !decider(caller)) || (caller in advisors))deny()
+        if(decider(caller) && !(target in advisors))deny("Norns advisor policy restricts Decider Agent calls to configured advisors.")
+        if((target in advisors) && !decider(caller))deny("Norns advisor policy permits only Decider roles to invoke advisors.")
+        if(caller in advisors)deny()
     } else if(tool=="Bash" && (caller in advisors)) {
         commandPath=child(input,"command")
-        if(types[commandPath]!="string" || !readonly(vals[commandPath]))deny()
+        if(types[commandPath]!="string")deny()
+        if(!readonly(vals[commandPath]))deny("Norns advisor policy restricts advisor Bash calls to a single allowlisted Norns query or read-only file inspection command.")
     }
 }

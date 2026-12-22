@@ -97,7 +97,7 @@ func configureDecisionAgents(stage, mainFile string, c *config.Config) (map[stri
 			return nil, e
 		}
 
-		boundary := "\n## Norns 顾问边界\n\n只提供建议，回复形式与内容不限。仅使用 Read 和 Bash 查看信息；Bash 仅能运行单条 Norns 只读查询。可以通过 `norns view status` / `norns view trace` 生成并读取 `.norns/view/` 下的 View 文件。不得创建 Exploration/Cognition、修改协议状态或业务文件，也不得通过其他工具、扩展命令、shell 组合或脚本绕过此边界。自行查询需要的上下文。\n"
+		boundary := "\n## Norns 顾问边界\n\n只提供建议，回复形式与内容不限。仅使用 Read 和 Bash 查看信息；Bash 每次仅能运行一条白名单内的 Norns 只读查询，或文件与目录查看命令 `pwd`、`ls`、`cat`、`head`、`tail`、`wc`。额外允许 Redteam 资产只读查询 `norns redteam asset list` 和 `norns redteam asset coverage-rate`（可加 `--full`），不允许 `add`、`cover`。可以通过 `norns view status` / `norns view trace` 生成并读取 `.norns/view/` 下的 View 文件。不得创建 Exploration/Cognition、修改协议状态或业务文件，也不得通过其他工具、未允许的扩展命令、shell 组合或脚本绕过此边界。自行查询需要的上下文。\n"
 		rendered, e := renderAgentMarkdown(front, body+boundary)
 		if e != nil {
 			return nil, e

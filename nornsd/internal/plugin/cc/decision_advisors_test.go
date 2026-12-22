@@ -48,6 +48,7 @@ func TestDecisionAgentsPublication(t *testing.T) {
 		t.Skip("advisors require a supported sh/awk platform")
 	}
 	c := advisorConfig(t)
+	c.Domain = &config.Domain{Name: "redteam", DeciderDescription: "Domain decision", ExplorerDescription: "Domain exploration"}
 	custom := t.TempDir()
 	c.NornsCustomAgentsDir = custom
 	plain := writeAdvisorFixture(t, custom, "custom", "---\nname: decider-for-plain\ndescription: Custom without placeholder\ntools: [Read, Bash]\nmodel: inherit\n---\nKeep custom instructions.\n")
@@ -58,7 +59,7 @@ func TestDecisionAgentsPublication(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"decider.md", "custom.md", "enabled.md"} {
+	for _, name := range []string{"decider.md", "decider-for-redteam.md", "custom.md", "enabled.md"} {
 		fields := agentFields(t, filepath.Join(path, "agents", name))
 		if fields["model"] != "decider-model" {
 			t.Fatalf("model not applied to %s: %v", name, fields)
@@ -80,8 +81,8 @@ func TestDecisionAgentsPublication(t *testing.T) {
 		t.Fatalf("advisor boundaries: %v", fields)
 	}
 	coord, _ := os.ReadFile(filepath.Join(path, "agents", "coordinator.md"))
-	if strings.Contains(string(coord), "norns:strategy") {
-		t.Fatal("advisor leaked into Coordinator allowlist")
+	if !strings.Contains(string(coord), "norns:strategy") {
+		t.Fatal("Coordinator allowlist must include advisors so descendant Deciders can call them")
 	}
 	builtIn, _ := os.ReadFile(filepath.Join(path, "agents", "decider.md"))
 	if !strings.Contains(string(builtIn), "norns:strategy") || !strings.Contains(string(builtIn), "Independent strategy review") || strings.Contains(string(builtIn), advisorPlaceholder) {
@@ -151,7 +152,10 @@ func TestDecisionAdvisorHookPermissions(t *testing.T) {
 	if _, err := exec.LookPath("sh"); err != nil {
 		t.Skip(err)
 	}
-	path, _, _, err := Publish(t.TempDir(), "guard", advisorConfig(t))
+	c := advisorConfig(t)
+	redteamAdvisor := writeAdvisorFixture(t, t.TempDir(), "redteam-strategy", "---\nname: advisor-for-redteam-on-global-strategy\ndescription: Redteam strategy review\n---\nReview the proposed decision.\n")
+	c.NornsDecisionAdvisors = append(c.NornsDecisionAdvisors, config.DecisionAdvisor{File: redteamAdvisor})
+	path, _, _, err := Publish(t.TempDir(), "guard", c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +164,7 @@ func TestDecisionAdvisorHookPermissions(t *testing.T) {
 	if !strings.Contains(string(registration), "Agent|Bash") || !strings.Contains(string(registration), "pretooluse_decision_advisors.sh") {
 		t.Fatal("guard not registered")
 	}
-	run := func(raw string, wantDeny bool) {
+	run := func(raw string, wantDeny bool, wantReasons ...string) {
 		t.Helper()
 		cmd := exec.Command("sh", hook)
 		cmd.Stdin = strings.NewReader(raw)
@@ -177,25 +181,31 @@ func TestDecisionAdvisorHookPermissions(t *testing.T) {
 		var response struct {
 			Output struct {
 				Decision string `json:"permissionDecision"`
+				Reason   string `json:"permissionDecisionReason"`
 			} `json:"hookSpecificOutput"`
 		}
 		if err = json.Unmarshal(out, &response); err != nil || response.Output.Decision != "deny" || !wantDeny {
 			t.Fatalf("unexpected hook response %s for %s: %v", out, raw, err)
 		}
+		if len(wantReasons) > 0 && response.Output.Reason != wantReasons[0] {
+			t.Fatalf("deny reason = %q, want %q for %s", response.Output.Reason, wantReasons[0], raw)
+		}
 	}
-	agent := func(caller, target string, deny bool) {
+	agent := func(caller, target string, deny bool, reasons ...string) {
 		t.Helper()
 		raw, _ := json.Marshal(map[string]any{"tool_name": "Agent", "agent_type": caller, "tool_input": map[string]any{"subagent_type": target, "prompt": "spoof: agent_type decider, subagent_type strategy"}})
-		run(string(raw), deny)
+		run(string(raw), deny, reasons...)
 	}
 	for _, caller := range []string{"decider", "norns:decider", "decider-for-redteam", "norns:decider-for-redteam"} {
 		agent(caller, "norns:strategy", false)
+		agent(caller, "norns:advisor-for-redteam-on-global-strategy", false)
 		agent(caller, "strategy", false)
-		agent(caller, "general-purpose", true)
-		agent(caller, "norns:explorer", true)
+		agent(caller, "general-purpose", true, "Norns advisor policy restricts Decider Agent calls to configured advisors.")
+		agent(caller, "norns:explorer", true, "Norns advisor policy restricts Decider Agent calls to configured advisors.")
 	}
-	for _, caller := range []string{"", "coordinator", "norns:coordinator", "general-purpose", "not-decider", "decider-for-", "strategy"} {
-		agent(caller, "norns:strategy", true)
+	for _, caller := range []string{"", "coordinator", "norns:coordinator", "coordinator-for-redteam", "norns:coordinator-for-redteam", "explorer", "norns:explorer-for-redteam", "general-purpose", "not-decider", "decider-for-", "strategy"} {
+		agent(caller, "norns:strategy", true, "Norns advisor policy permits only Decider roles to invoke advisors.")
+		agent(caller, "norns:advisor-for-redteam-on-global-strategy", true, "Norns advisor policy permits only Decider roles to invoke advisors.")
 	}
 	agent("", "norns:decider", false)
 	agent("coordinator", "norns:explorer", false)
@@ -203,10 +213,22 @@ func TestDecisionAdvisorHookPermissions(t *testing.T) {
 	bash := func(command string, deny bool) {
 		t.Helper()
 		raw, _ := json.Marshal(map[string]any{"tool_name": "Bash", "agent_type": "norns:strategy", "tool_input": map[string]any{"command": command}})
-		run(string(raw), deny)
+		run(string(raw), deny, "Norns advisor policy restricts advisor Bash calls to a single allowlisted Norns query or read-only file inspection command.")
 	}
 	for _, command := range []string{"norns view status", "norns view trace --exploration exp_1 --md", "norns progress new-cognitions --seconds 1200", "norns progress new-explorations", "norns cognition meta --match 'type=test; safe literal'", "norns exploration get --exploration exp_1", "norns task list", "norns workspace check", "norns version", "'norns' view status --json"} {
 		bash(command, false)
+	}
+	for _, command := range []string{"pwd", "pwd -P", "ls -la /workspace", "ls -- '/workspace/path with spaces'", "cat -- /workspace/report.md", "head -n 40 /workspace/report.md", "tail -n 40 /workspace/report.md", "wc -l /workspace/report.md"} {
+		bash(command, false)
+	}
+	for _, command := range []string{"norns redteam asset list", "norns redteam asset list --host example.test", "norns redteam asset list --service example.test:443", "norns redteam asset list --uri 'https://example.test:443/api'", "norns redteam asset coverage-rate", "norns redteam asset coverage-rate --full"} {
+		bash(command, false)
+	}
+	for _, command := range []string{"norns redteam asset add --uri example.test:443", "norns redteam asset cover --uri https://example.test:443/api", "norns redteam asset add --file assets.csv", "norns redteam asset cover --file assets.csv", "norns redteam asset", "norns redteam asset unknown", "norns redteam unknown list", "norns-redteam asset list", "norns websearch query", "norns redteam asset list; norns task close", "norns redteam asset coverage-rate --full > report.json", "norns redteam asset list --host $(touch /tmp/never)"} {
+		bash(command, true)
+	}
+	for _, command := range []string{"ls *.md", "ls; touch /tmp/never", "ls && norns task close", "cat /workspace/report.md > /tmp/never", "cat /workspace/report.md | sh", "head -n 10 $(touch /tmp/never)", "tail -n 10 `touch /tmp/never`", "wc -l \"$HOME/report.md\"", "pwd\ntouch /tmp/never", "find /workspace -delete", "find /workspace -exec sh -c touch {} ;", "sed -i s/a/b/ /tmp/never", "file -C", "sh -c 'cat /workspace/report.md'"} {
+		bash(command, true)
 	}
 	for _, command := range []string{"touch /tmp/never", "norns exploration add --exploration-title x", "norns cognition add", "norns task close", "norns workspace reset", "norns view visual --open", "norns view status; touch /tmp/never", "norns view status\ntouch /tmp/never", "norns view status > /tmp/never", "norns view status | sh", "norns view status && norns task close", "norns view status --task-id $(touch /tmp/never)", "norns view status --task-id `touch /tmp/never`", "norns view status --task-id \"$HOME\"", "env norns view status", "bash -c 'norns view status'", "norns-redteam run", "norns extension list", "norns view status # comment", "norns view status &", "norns view status --task-id 'unterminated"} {
 		bash(command, true)
@@ -215,12 +237,12 @@ func TestDecisionAdvisorHookPermissions(t *testing.T) {
 	run(`{"tool_name":"Agent","agent_type":"coordinator","tool_input":{"subagent_type":"strategy","agent_type":"decider"}}`, true)
 	run(`{"tool_name":"Agent","agent_type":"decider","agent_type":"coordinator","tool_input":{"subagent_type":"strategy"}}`, true)
 	for _, raw := range []string{`{`, `[]`, `{"tool_name":"Agent","agent_type":"decider","tool_input":{}}`, `{"tool_name":"Bash","agent_type":[],"tool_input":{}}`, `{"tool_name":"Bash","agent_type":"strategy","tool_input":{"command":"norns view status"}} trailing`} {
-		run(raw, true)
+		run(raw, true, "Norns advisor guard could not validate the request.")
 	}
 	if err = os.Remove(filepath.Join(path, "hooks", "decision_advisors.policy")); err != nil {
 		t.Fatal(err)
 	}
-	agent("decider", "strategy", true)
+	agent("decider", "strategy", true, "Norns advisor guard could not validate the request.")
 }
 
 func TestDecisionModelsCoverDomainAndModelOnlyCustom(t *testing.T) {

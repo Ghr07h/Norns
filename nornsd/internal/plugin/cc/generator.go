@@ -137,21 +137,15 @@ func Publish(subjectPath, runtimeID string, c *config.Config) (string, string, s
 			return "", "", "", err
 		}
 	}
-	advisorIDs, err := configureDecisionAgents(stage, mainFile, c)
-	if err != nil {
+	if _, err := configureDecisionAgents(stage, mainFile, c); err != nil {
 		return "", "", "", err
 	}
 	agentIDs, err := coordinatorAgentIDs(stage, mainID)
 	if err != nil {
 		return "", "", "", err
 	}
-	filtered := agentIDs[:0]
-	for _, id := range agentIDs {
-		if !advisorIDs[id] {
-			filtered = append(filtered, id)
-		}
-	}
-	agentIDs = filtered
+	// Claude Code inherits this allowlist as a capability ceiling for descendants.
+	// Keep advisors visible here; the advisor hook restricts who may call them.
 	humanInstruction := "执行过程中不要等待人类实时观察或回答问题；可以接收人类主动提供的新信息，但必须按自治流程继续推进。"
 	if allowHuman {
 		humanInstruction = "允许在遇到会实质改变结论且无法通过 Exploration 解决的阻塞问题时向人类提问并等待反馈。"
