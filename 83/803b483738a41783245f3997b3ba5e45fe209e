@@ -1,0 +1,30 @@
+nornsd/internal/plugin/cc/compact_test.go
+  s_285d048b31186e::t_88281d9f769eca 1-99
+documents/design/nornsd.md
+  s_285d048b31186e::t_88281d9f769eca 482-483
+plugin/cc/hooks/hooks.json
+  s_285d048b31186e::t_88281d9f769eca 2,4-15
+plugin/cc/hooks/precompact_norns.sh
+  s_285d048b31186e::t_88281d9f769eca 1-14
+nornsd/README.md
+  s_285d048b31186e::t_88281d9f769eca 170-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "83803b483738a41783245f3997b3ba5e45fe209e",
+  "prompts": {},
+  "sessions": {
+    "s_285d048b31186e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2987b-ff28-7763-979f-590a26797b95",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_88281d9f769eca": 69
+  }
+}
