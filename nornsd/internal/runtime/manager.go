@@ -731,7 +731,7 @@ func memoryRecoveryNoticeFor(runtimes []domain.Runtime, runtimeID string) (strin
 		if previous.ErrorCode == nil || *previous.ErrorCode != memoryLimitExceededCode {
 			return "", ""
 		}
-		message := "之前的智能体运行时因执行过程中内存异常增长被终止，请评估并避免重复触发该问题后继续执行当前指令。"
+		message := "刚刚 Runtime 因内存异常增长超限被终止，现在已重新启动，继续执行当前任务。"
 		return message, previous.ID
 	}
 	return "", ""

@@ -14,7 +14,7 @@ func TestMemoryRecoveryNoticeUsesImmediatePreviousRuntime(t *testing.T) {
 		{ID: "previous", ErrorCode: &memoryCode},
 	}
 	notice, previousID := memoryRecoveryNoticeFor(runtimes, "current")
-	if previousID != "previous" || !strings.Contains(notice, "内存异常增长") || !strings.Contains(notice, "继续执行当前指令") {
+	if previousID != "previous" || !strings.Contains(notice, "内存异常增长") || !strings.Contains(notice, "继续执行当前任务") {
 		t.Fatalf("unexpected recovery notice: id=%q notice=%q", previousID, notice)
 	}
 }
