@@ -22,6 +22,7 @@ const (
 	ControlTimeout         = 5 * time.Second
 	GracefulStopTimeout    = 30 * time.Second
 	NornsCloseGrace        = time.Minute
+	NornsCloseConfirmDelay = 5 * time.Second
 	ResourceSampleInterval = 500 * time.Millisecond
 )
 

@@ -238,7 +238,7 @@ type MessageResult struct {
 	IsResult          bool
 	IsError           bool
 	Usage             any
-	CloseSucceeded    bool
+	CloseCompleted    bool
 	projectionChanged bool
 }
 
@@ -461,7 +461,7 @@ func (l *Logger) buildProjection(raw json.RawMessage, tracker *agentTracker) (Me
 				draft.linkSeq = ref.seq
 			}
 			drafts = append(drafts, draft)
-			result.CloseSucceeded = result.CloseSucceeded || (closeTools[id] && !isError && hasCloseSuccess(block["content"]))
+			result.CloseCompleted = result.CloseCompleted || closeTools[id]
 			delete(tools, id)
 			delete(closeTools, id)
 		}
@@ -554,44 +554,6 @@ func toolCommand(input any) string {
 var closeCommand = regexp.MustCompile(`(?:^|&&|\|\||;|\||\n)\s*(?:(?:exec|command)\s+)?(?:"[^"\n]*/norns"|'[^'\n]*/norns'|[^\s;&|()]*/norns|norns)\s+task\s+close(?:\s|$)`)
 
 func isCloseCommand(command string) bool { return closeCommand.MatchString(command) }
-func hasCloseSuccess(value any) bool {
-	switch v := value.(type) {
-	case string:
-		for i, r := range v {
-			if r != '{' && r != '[' {
-				continue
-			}
-			decoder := json.NewDecoder(strings.NewReader(v[i:]))
-			var item any
-			if decoder.Decode(&item) == nil && hasCloseSuccess(item) {
-				return true
-			}
-		}
-		return false
-	case []any:
-		for _, item := range v {
-			if hasCloseSuccess(item) {
-				return true
-			}
-		}
-	case map[string]any:
-		ok, _ := v["ok"].(bool)
-		data, _ := v["data"].(map[string]any)
-		if ok && data != nil {
-			if _, hasID := data["id"]; hasID {
-				if _, hasOutcome := data["outcome"]; hasOutcome {
-					return true
-				}
-			}
-		}
-		for _, item := range v {
-			if hasCloseSuccess(item) {
-				return true
-			}
-		}
-	}
-	return false
-}
 
 // ReplayRaw deterministically replays a Subject raw log. Records already at or
 // before the SQLite checkpoint are read to reconstruct tool correlation state,

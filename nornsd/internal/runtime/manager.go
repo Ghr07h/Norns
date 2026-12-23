@@ -59,25 +59,25 @@ type Manager struct {
 }
 
 type managedRuntime struct {
-	subject         domain.Subject
-	runtime         domain.Runtime
-	resumeSessionID string
-	slot            int
-	path            string
-	session         *ccagent.Session
-	logger          *eventlog.Logger
-	wake            chan struct{}
-	done            chan struct{}
-	exited          chan struct{}
-	first           bool
-	initialized     bool
-	rootProcessing  bool // protected by protocolMu; avoids a DB write per token
-	recoveryNotice  string
-	finish          sync.Once
-	closeOnce       sync.Once
-	protocolMu      sync.Mutex
-	identity        process.Identity
-	workers         sync.WaitGroup
+	subject           domain.Subject
+	runtime           domain.Runtime
+	resumeSessionID   string
+	slot              int
+	path              string
+	session           *ccagent.Session
+	logger            *eventlog.Logger
+	wake              chan struct{}
+	done              chan struct{}
+	exited            chan struct{}
+	first             bool
+	initialized       bool
+	rootProcessing    bool // protected by protocolMu; avoids a DB write per token
+	recoveryNotice    string
+	finish            sync.Once
+	closeCheckPending bool // protected by protocolMu
+	protocolMu        sync.Mutex
+	identity          process.Identity
+	workers           sync.WaitGroup
 }
 
 func NewManager(parent context.Context, opts Options) *Manager {
@@ -428,22 +428,13 @@ func (m *Manager) handleMessage(mr *managedRuntime, raw json.RawMessage) error {
 		m.projectorHealthy.Store(false)
 		return fmt.Errorf("event projector: %w", err)
 	}
-	if result.CloseSucceeded && mr.runtime.Profile.Has("norns") {
-		mr.closeOnce.Do(func() {
-			now := time.Now().UTC()
-			deadline := now.Add(version.NornsCloseGrace)
-			if m.store.SetClosing(m.ctx, mr.subject.ID, mr.runtime.ID, deadline, now) == nil {
-				if _, eventErr := mr.logger.Event(m.ctx, "norns.lifecycle", "norns", map[string]any{"phase": "close_pending", "deadline": deadline}, now); eventErr != nil {
-					err = eventErr
-					return
-				}
-				go m.closeDeadline(mr, deadline)
-			}
+	if result.CloseCompleted && mr.runtime.Profile.Has("norns") && !mr.closeCheckPending {
+		mr.closeCheckPending = true
+		mr.workers.Add(1)
+		m.run(func() {
+			defer mr.workers.Done()
+			m.confirmNornsClose(mr)
 		})
-		if err != nil {
-			m.projectorHealthy.Store(false)
-			return err
-		}
 	}
 	root := envelope.ParentToolUseID == nil && envelope.SubagentType == "" && envelope.AttributionAgent == ""
 	if envelope.Type == "user" && envelope.IsReplay && root {
@@ -486,6 +477,72 @@ func (m *Manager) handleMessage(mr *managedRuntime, raw json.RawMessage) error {
 	}
 	m.wake(mr)
 	return nil
+}
+
+func (m *Manager) confirmNornsClose(mr *managedRuntime) {
+	timer := time.NewTimer(version.NornsCloseConfirmDelay)
+	defer timer.Stop()
+	defer func() {
+		mr.protocolMu.Lock()
+		mr.closeCheckPending = false
+		mr.protocolMu.Unlock()
+	}()
+	select {
+	case <-m.ctx.Done():
+		return
+	case <-mr.exited:
+		return
+	case <-mr.done:
+		return
+	case <-timer.C:
+	}
+	if m.norns == nil {
+		mr.logger.Diagnostic(m.ctx, "NORNS_CLOSE_CHECK_FAILED", fmt.Errorf("norns CLI is unavailable"))
+		return
+	}
+	ctx, cancel := context.WithTimeout(m.ctx, version.ControlTimeout)
+	closed, err := m.norns.TaskClosed(ctx, mr.path)
+	cancel()
+	if err != nil {
+		if m.ctx.Err() == nil {
+			mr.logger.Diagnostic(m.ctx, "NORNS_CLOSE_CHECK_FAILED", err)
+		}
+		return
+	}
+	if !closed {
+		return
+	}
+	// The root result may arrive during the delay. Serialize with input delivery
+	// and message handling so an already waiting Runtime can settle immediately.
+	mr.protocolMu.Lock()
+	defer mr.protocolMu.Unlock()
+	current, err := m.store.GetRuntime(m.ctx, mr.subject.ID, mr.runtime.ID, false)
+	if err != nil || current.State.Terminal() || current.Closing {
+		return
+	}
+	now := time.Now().UTC()
+	deadline := now.Add(version.NornsCloseGrace)
+	if err = m.store.SetClosing(m.ctx, mr.subject.ID, mr.runtime.ID, deadline, now); err != nil {
+		mr.logger.Diagnostic(m.ctx, "NORNS_CLOSE_CHECK_FAILED", err)
+		return
+	}
+	if _, err = mr.logger.Event(m.ctx, "norns.lifecycle", "norns", map[string]any{"phase": "close_pending", "deadline": deadline}, now); err != nil {
+		m.projectorHealthy.Store(false)
+		m.failActive(mr, "EVENT_PROJECTOR_FAILED", err)
+		return
+	}
+	go m.closeDeadline(mr, deadline)
+	// Closing now rejects new instructions. Re-read after that boundary so an
+	// instruction accepted during the state check is not skipped by settlement.
+	current, err = m.store.GetRuntime(m.ctx, mr.subject.ID, mr.runtime.ID, false)
+	if err != nil {
+		mr.logger.Diagnostic(m.ctx, "NORNS_CLOSE_CHECK_FAILED", err)
+		return
+	}
+	if current.State == domain.RuntimeWaiting {
+		_ = m.store.SetRuntimeTerminal(m.ctx, mr.subject.ID, mr.runtime.ID, domain.RuntimeEnded, "norns task closed", "", time.Now().UTC(), false)
+		_ = mr.session.CloseInput()
+	}
 }
 
 func (m *Manager) closeDeadline(mr *managedRuntime, deadline time.Time) {

@@ -326,3 +326,51 @@ func (a Adapter) HasOpenTask(ctx context.Context, subjectPath string) (bool, err
 	_, ok := top["task"]
 	return ok, nil
 }
+
+// TaskClosed confirms persisted closure independently of agent tool output.
+// An empty workspace is not evidence that a Task was closed.
+func (a Adapter) TaskClosed(ctx context.Context, subjectPath string) (bool, error) {
+	out, _, err := a.run(ctx, subjectPath, "workspace", "check")
+	if err != nil {
+		return false, err
+	}
+	return workspaceTaskClosed(out)
+}
+
+func workspaceTaskClosed(out []byte) (bool, error) {
+	var envelope struct {
+		OK   bool `json:"ok"`
+		Data *struct {
+			Valid           bool   `json:"valid"`
+			State           string `json:"state"`
+			RuntimeOccupied bool   `json:"runtime_occupied"`
+			Tasks           []struct {
+				ID     string `json:"id"`
+				Status string `json:"status"`
+			} `json:"tasks"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(out, &envelope); err != nil {
+		return false, fmt.Errorf("invalid norns workspace check output: %w", err)
+	}
+	if !envelope.OK || envelope.Data == nil || !envelope.Data.Valid {
+		return false, fmt.Errorf("invalid norns workspace check response")
+	}
+	check := envelope.Data
+	switch check.State {
+	case "empty", "open_task":
+		return false, nil
+	case "no_open_task":
+		if check.RuntimeOccupied || len(check.Tasks) == 0 {
+			return false, fmt.Errorf("workspace check did not confirm a closed Task")
+		}
+		for _, task := range check.Tasks {
+			if task.ID == "" || task.Status != "closed" {
+				return false, fmt.Errorf("workspace check contains an invalid closed Task")
+			}
+		}
+		return true, nil
+	default:
+		return false, fmt.Errorf("unknown norns workspace state %q", check.State)
+	}
+}

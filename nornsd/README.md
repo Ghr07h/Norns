@@ -114,6 +114,8 @@ direct 不进入服务队列，但与 server 共用 Root 锁、身份、配置�
 
 恢复会话在 initialize 成功后记录一次 `runtime.session_resumed`，无需首次启动 result；不存在的会话保留真实错误并记为 `AGENT_STARTUP_FAILED`。API 错误、429 重试耗尽和中断只表示本次处理失败；CC 仍存活且无剩余输入时回到 waiting，允许在同一 Runtime 继续提交。nornsd 不叠加模型调用重试。进程退出时先读完两路输出再归档和释放槽位。Direct 保留终端交互。
 
+托管 Norns Runtime 检测到 Bash 中的 `norns task close` 执行结束后，异步等待 5 秒，再通过 `norns workspace check` 确认实际状态，不依赖 Bash 返回中的原始 JSON（允许通过管道格式化输出）。仅在工作区已有关闭 Task 且没有 Open Task 时进入 closing；Task 已重新打开或工作区为空时继续运行，查询失败记录 `NORNS_CLOSE_CHECK_FAILED`。确认后保留原有 60 秒收尾宽限期，已投递输入结算完成即结束 Runtime；确认前已完成结算的 Runtime 同样会正常收尾。各类 Task outcome 均使用相同机制。
+
 Runtime 详情的 `usage` 包含 result_count、error_result_count、totals（累计已报告 result.usage 数值）、latest、latest_result，以及 model_usage/total_cost_usd 进程累计快照。快照只替换、不累加；后台通知也计入结果统计。`totals` 与 model_usage 覆盖范围不同，不应相加。事件增加 API 重试、任务进度、输入确认/结算与中断标记，错误详情保留 errors、api_error_status 和合成消息 error。
 
 ## 资源与 Plugin

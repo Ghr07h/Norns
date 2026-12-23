@@ -40,6 +40,32 @@ func TestTranslateCommandErrorPreservesStructuredFailure(t *testing.T) {
 	}
 }
 
+func TestWorkspaceTaskClosedRequiresPersistedClosure(t *testing.T) {
+	for _, tc := range []struct {
+		name, output string
+		closed, fail bool
+	}{
+		{"closed", `{"ok":true,"data":{"valid":true,"state":"no_open_task","tasks":[{"id":"task_1","status":"closed"}]}}`, true, false},
+		{"open", `{"ok":true,"data":{"valid":true,"state":"open_task","runtime_occupied":true,"task":{"id":"task_1","status":"open"}}}`, false, false},
+		{"empty", `{"ok":true,"data":{"valid":true,"state":"empty","tasks":[]}}`, false, false},
+		{"invalid-json", `ok= True`, false, true},
+		{"failed", `{"ok":false,"error":{"code":"WORKSPACE_NOT_INITIALIZED"}}`, false, true},
+		{"invalid-workspace", `{"ok":true,"data":{"valid":false,"state":"no_open_task"}}`, false, true},
+		{"missing-data", `{"ok":true}`, false, true},
+		{"missing-history", `{"ok":true,"data":{"valid":true,"state":"no_open_task","tasks":[]}}`, false, true},
+		{"occupied", `{"ok":true,"data":{"valid":true,"state":"no_open_task","runtime_occupied":true,"tasks":[{"id":"task_1","status":"closed"}]}}`, false, true},
+		{"open-history", `{"ok":true,"data":{"valid":true,"state":"no_open_task","tasks":[{"id":"task_1","status":"open"}]}}`, false, true},
+		{"unknown-state", `{"ok":true,"data":{"valid":true,"state":"unknown"}}`, false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			closed, err := workspaceTaskClosed([]byte(tc.output))
+			if closed != tc.closed || (err != nil) != tc.fail {
+				t.Fatalf("closure=%v err=%v; want closure=%v error=%v", closed, err, tc.closed, tc.fail)
+			}
+		})
+	}
+}
+
 func TestReadPublishedViewFormats(t *testing.T) {
 	subjectPath := t.TempDir()
 	viewRoot := filepath.Join(subjectPath, ".norns", "view")

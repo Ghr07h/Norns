@@ -15,13 +15,32 @@ import (
 	"github.com/google/uuid"
 )
 
-func TestHasCloseSuccessFindsEmbeddedJSON(t *testing.T) {
-	value := "command output follows:\n{\"ok\":true,\"data\":{\"id\":\"task\",\"outcome\":\"succeeded\"}}\nfinished"
-	if !hasCloseSuccess(value) {
-		t.Fatal("embedded success envelope was not recognized")
-	}
-	if hasCloseSuccess(`{"ok":true,"data":{"id":"task"}}`) {
-		t.Fatal("incomplete envelope was accepted")
+func TestCloseCompletionDoesNotDependOnOutputFormat(t *testing.T) {
+	ctx := context.Background()
+	store, sid, rid := projectionStore(t)
+	logger := New(store, t.TempDir(), sid, rid)
+	for _, failed := range []bool{false, true} {
+		frame, _ := json.Marshal(map[string]any{"type": "assistant", "message": map[string]any{"content": []any{map[string]any{
+			"type": "tool_use", "id": "close-tool", "name": "Bash", "input": map[string]any{
+				"command": `cd /workspace; norns task close --outcome unachievable --outcome-reason "no viable path" 2>&1 | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("ok"))'`,
+			},
+		}}}})
+		result, err := logger.Record(ctx, "stdout", "agent_message", frame, time.Now())
+		if err != nil || result.CloseCompleted {
+			t.Fatalf("tool call must not trigger closure: %+v %v", result, err)
+		}
+		frame, _ = json.Marshal(map[string]any{"type": "user", "message": map[string]any{"content": []any{map[string]any{
+			"type": "tool_result", "tool_use_id": "close-tool", "is_error": failed,
+			"content": "ok= True status= None outcome= unachievable err= None\nmsg= Task closed",
+		}}}})
+		result, err = logger.Record(ctx, "stdout", "agent_message", frame, time.Now())
+		if err != nil || !result.CloseCompleted {
+			t.Fatalf("close completion must survive output rewriting or pipeline errors: %+v %v", result, err)
+		}
+		result, err = logger.Record(ctx, "stdout", "agent_message", frame, time.Now())
+		if err != nil || result.CloseCompleted {
+			t.Fatalf("unmatched result must not trigger closure: %+v %v", result, err)
+		}
 	}
 }
 
@@ -58,7 +77,7 @@ func TestRawProjectionIsAtomicAndReplayIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !result.CloseSucceeded {
+	if !result.CloseCompleted {
 		t.Fatal("close result was not recognized")
 	}
 	subject, err := store.GetSubject(ctx, subjectID)

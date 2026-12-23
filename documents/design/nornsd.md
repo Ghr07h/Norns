@@ -504,7 +504,7 @@ Claude settings 基础模板 `configs/cc/settings.json` 仍内嵌；结构化解
 - assistant 文本、工具调用/返回、结果、回显、协议中断标记及部分 system 生命周期消息映射为不同 readable Event，保留工具错误与整次处理错误的区别；
 - 不启用 permission-prompt-tool=stdio。托管模式不支持反向人类问答/权限控制；意外收到反向 control_request 时明确返回 error，避免永久等待；
 - EOF 仅关闭输入，不等于 interrupt；优雅 stop 保留 interrupt 后关闭 stdin 的流程。进程退出后完整消费 stdout/stderr，才归档 transcript、执行 Norns 清理、释放 Subject 和槽位；没有结果也可能正常退出，退出码本身不是业务成功依据；
-- Norns 主动 task close 后，等待所有已投递输入按结果结算，再关闭 stdin 并进入 ended；通知来源的 result 也可完成此收尾，原 close 宽限期保留。
+- Norns 的 Bash task close 调用返回后，异步延迟 5 秒，再以 `norns workspace check` 确认存在关闭 Task 且没有 Open Task；不依赖工具输出的 JSON 格式或 outcome。重新打开、空工作区不会触发关闭，查询失败记录 NORNS_CLOSE_CHECK_FAILED。确认后等待所有已投递输入按结果结算，再关闭 stdin 并进入 ended；通知来源的 result 也可完成此收尾，确认前已结算的 waiting Runtime 立即收尾，原 close 宽限期从确认时开始计时。
 
 direct agent 保留终端交互，但仍使用同一 Subject、配置、Plugin、identity 和 Runtime artifact 逻辑。
 
