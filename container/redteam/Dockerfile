@@ -526,7 +526,7 @@ COPY container/redteam/entrypoint_for_tsec.py /norns/benchmark/entrypoint_for_ts
 COPY container/redteam/benchmark_for_tsec.py /norns/benchmark/benchmark_for_tsec.py
 COPY container/redteam/verify.py /usr/local/bin/nornsd-verify
 
-# 构建期点验: 全量硬点验, 任何件缺失/不可用立即中断, 不带病出镜像。
+# 构建期点验: 必需组件缺失/不可用立即中断；可选 TSec 插件缺失由 verify 单独提示。
 # 覆盖各层产物: apt 件、Go 二进制、Git 克隆件、pip 件、词表、jar 附件、浏览器缓存。
 RUN set -eux; \
     java -version; java8 -version; java11 -version; java21 -version; javac -version; \
@@ -560,7 +560,6 @@ RUN set -eux; \
 RUN set -eux; \
     test -f /norns/bin/norns; \
     test -f /norns/bin/nornsd; \
-    test -f /norns/bin/norns-tsec; \
     test -f /norns/domain/redteam/extend_agents/meta.json; \
     test -d /norns/domain/redteam/custom_skills; \
     chmod 0755 /norns/bin/norns /norns/bin/nornsd \

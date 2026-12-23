@@ -474,6 +474,10 @@ def main() -> int:
             )
         BENCHMARK_CHECKS[benchmark](verification)
     verification.print_summary()
+    if shutil.which("norns-tsec") is None:
+        print("\n[NOTICE] Optional TSec extension is not installed (norns-tsec).")
+        print("         nornsd server mode does not require it; IS_BENCHMARK=tsec is unavailable without it.")
+        print("         Generate Release binaries with --with-ext tsec and rebuild the image to enable it.\n")
     if verification.failed:
         return 1
     print(f"redteam image verification: ok ({benchmark or 'server'})")

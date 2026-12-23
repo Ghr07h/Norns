@@ -19,7 +19,7 @@
 
 镜像只使用 `release/linux-x64` 或 `release/linux-arm64`。发布默认不编译命令扩展；需要搜索扩展时执行 `./release.sh --all-platforms --with-ext websearch`，多个扩展重复传入 `--with-ext <名称>`。`norns`、`nornsd` 和 Release 中已有的 `norns-*` 扩展必须来自同一次构建。
 
-统一 redteam 镜像包含 `tsec` 扩展，发布时执行 `./release.sh --all-platforms --with-ext tsec`；构建和打包会检查 `norns-tsec` 是否存在；运行时仅 TSec 入口要求它可执行，默认服务模式不执行 TSec 检查。扩展使用已有的 `BENCHMARK_BASE_URL`、`BENCHMARK_TOKEN`，无需额外配置。
+统一 redteam 镜像可选包含 `tsec` 扩展，需要 TSec 评测时执行 `./release.sh --all-platforms --with-ext tsec`。构建和打包允许缺少 `norns-tsec`，已有插件仍随 Release 复制，构建脚本仍校验其架构；缺少插件时，构建完成后会单独提示普通服务可用、TSec 评测不可用。默认服务模式不依赖此扩展；显式启用 TSec 模式时，入口与 verify 仍要求它可执行。扩展使用已有的 `BENCHMARK_BASE_URL`、`BENCHMARK_TOKEN`，无需额外配置。
 
 协议、产品和 schema 版本由根目录 `versions.json` 维护，并在构建时写入二进制。
 容器不另外维护或固定 norns/nornsd 产品版本、协议版本或 API schema，也不需要复制 `versions.json` 到镜像。更新清单后需重新生成 Linux Release，再构建镜像或运行 `package.sh`，不能沿用旧二进制。
@@ -395,7 +395,7 @@ Benchmark 会向 stdout 和过程日志输出带 `[DIAG]` 标记的诊断：Runt
 
 过程日志写入 `/workspace/benchmark-process.log`，nornsd Token 持久化到 `/workspace/.nornsd-token`。评测结束后仍会停止 nornsd 并退出容器。
 
-默认 `verify.py` 只验证通用 redteam 工具集。设置 `IS_BENCHMARK=tsec` 后，在通用验证之外检查 `norns-tsec`、离线运行 `norns tsec --help`，并检查 TSec 入口和调度脚本语法；验证不需要 LLM 或评测平台凭据，也不访问评测平台：
+默认 `verify.py` 只验证通用 redteam 工具集，缺少 `norns-tsec` 时单独输出提示段，不因此判定验证失败。设置 `IS_BENCHMARK=tsec` 后，在通用验证之外检查 `norns-tsec`、离线运行 `norns tsec --help`，并检查 TSec 入口和调度脚本语法；此模式下缺少插件仍验证失败，同时保留提示段。验证不需要 LLM 或评测平台凭据，也不访问评测平台：
 
 ```sh
 docker run --rm --env IS_BENCHMARK=tsec --entrypoint python3 \

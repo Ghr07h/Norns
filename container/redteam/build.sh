@@ -15,7 +15,7 @@
 #   --use-ecs-mirror         使用阿里云 ECS 内网 APT/PyPI，默认关闭，并启用 --use-mirror。
 #   --no-cache               禁用构建层缓存，默认关闭。
 #
-# 前置：项目根目录已执行 ./release.sh --all-platforms --with-ext tsec 生成 release/linux-<arch> 二进制。
+# 前置：执行 ./release.sh --all-platforms 生成 Linux 二进制；TSec 评测另加 --with-ext tsec。
 
 set -euo pipefail
 
@@ -69,10 +69,17 @@ case "$(uname -m)" in
 esac
 release_dir="$project_root/release/linux-$release_arch"
 
-for binary in norns nornsd norns-tsec; do
+binaries=(norns nornsd)
+tsec_available=0
+if [ -e "$release_dir/norns-tsec" ]; then
+  binaries+=(norns-tsec)
+  tsec_available=1
+fi
+
+for binary in "${binaries[@]}"; do
   path="$release_dir/$binary"
   [ -f "$path" ] || {
-    echo "错误: 缺少 $path，请先在项目根目录执行 ./release.sh --all-platforms --with-ext tsec" >&2
+    echo "错误: 缺少 $path，请先在项目根目录执行 ./release.sh --all-platforms" >&2
     exit 1
   }
   if command -v file >/dev/null 2>&1 && ! file "$path" | grep -q "ELF 64-bit.*$expected_arch"; then
@@ -176,4 +183,11 @@ if [ "$backend" = apple ]; then
   echo "  container run --rm --entrypoint python3 $image_tag /usr/local/bin/nornsd-verify"
 else
   echo "  docker run --rm --entrypoint python3 $image_tag /usr/local/bin/nornsd-verify"
+fi
+
+if [ "$tsec_available" = 0 ]; then
+  echo
+  echo "TSec 插件提示："
+  echo "  本次镜像未包含 norns-tsec，不影响普通 nornsd 服务模式。"
+  echo "  IS_BENCHMARK=tsec 评测模式不可用；需要时请使用 --with-ext tsec 生成 Release 后重新构建镜像。"
 fi
