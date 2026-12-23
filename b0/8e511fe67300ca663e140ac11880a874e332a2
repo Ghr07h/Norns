@@ -1,0 +1,24 @@
+nornsd/internal/runtime/manager.go
+  s_285d048b31186e::t_dcec6769029c49 734
+nornsd/internal/runtime/memory_notice_test.go
+  s_285d048b31186e::t_dcec6769029c49 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "b08e511fe67300ca663e140ac11880a874e332a2",
+  "prompts": {},
+  "sessions": {
+    "s_285d048b31186e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2987b-ff28-7763-979f-590a26797b95",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_dcec6769029c49": 82
+  }
+}
