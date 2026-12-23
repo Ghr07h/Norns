@@ -1,0 +1,14 @@
+plugin/cc/skills/norns-loop/SKILL.md
+  h_32bccb164adb56 264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "5c7426acf4904a97bca31b6e6d99357f648469ab",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
