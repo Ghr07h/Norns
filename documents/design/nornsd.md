@@ -479,6 +479,8 @@ Claude settings 基础模板 `configs/cc/settings.json` 仍内嵌；结构化解
 
 仅普通模式允许 `AGENT_CUSTOM_AGENTS_DIR` 和 `AGENT_CUSTOM_SKILLS_DIR`，生成命名为 `nornsd-custom` 的独立 Runtime Plugin；`AGENT_CUSTOM_PLUGIN_DIRS` 则复制到 Runtime plugins/external-plugin-N/，生成各自 manifest 后加载。普通模式通过重复的 `--plugin-dir` 按“外部副本、custom-plugin”顺序加载。Norns 模式只加载生成的 norns-plugin，其全部领域扩展、自定义角色和 Skill 都位于这个 Plugin 内。
 
+Linux/macOS 的 Norns Plugin 注册 `PreCompact` command hook，空 matcher 同时覆盖 auto/manual。hook 将 Norns 各角色的摘要侧重点以纯文本输出，追加到 CC 原生摘要指令的 Additional Instructions，不替换原生模板或用户压缩要求。压缩事件不提供 agent_id/agent_type，因此由摘要模型基于已有上下文选择 Coordinator、Decider、Explorer 或领域扩展角色的相关重点；hook 不读取 transcript、不调用 Norns CLI、不写入状态。该注册随内嵌 Plugin 发布，并保留在启用顾问后的 hooks.json 中。
+
 托管与 direct Runtime 共用插件准备入口；AGENT_REUSE_RUNTIME_DIR 非空时跳过上述生成流程，按 4.3 节复制旧插件并恢复加载顺序与 Main Agent。
 
 ## 11. Claude Code adapter

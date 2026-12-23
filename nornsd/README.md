@@ -167,6 +167,8 @@ Linux/macOS 的内嵌 Norns Plugin 保留 POSIX sh/awk PreToolUse hook，防止 
 
 Linux/macOS 的 Norns Plugin 还通过独立的 sh/awk PreToolUse hook 检查 Bash 工具输入：对 norns 命令中同一行、同一个单引号或双引号字符串内成对的反引号，逐个替换为 `**`，再以 `updatedInput` 返回命令；其他字符及工具参数保留。引号和反引号不跨行配对，heredoc 正文保持原样。hook 的实现及注册均在 `plugin/cc/hooks/` 内，不调用 Norns CLI，也不执行被检查的命令；Windows 不发布此 hook。已有 Runtime 的 Plugin 副本及复用目录不会自动更新。
 
+Linux/macOS 的 Norns Plugin 通过 `PreCompact` hook 为自动和手动压缩追加角色摘要重点，纯文本输出进入 CC 原生摘要指令的 `Additional Instructions`，保留原有摘要格式及用户的压缩要求。Coordinator 侧重任务意图、已调度 SubAgent 与待处理事项；Decider 侧重已知协议状态、重点 Exploration/Cognition 与推进方向；Explorer 侧重指定探索的执行情况、已创建认知与短期计划。PreCompact 输入不含角色身份，因此统一注入这些说明，由摘要模型按当前对话中的角色采用；hook 只输出指令，不读取 transcript 或查询、修改协议状态。普通模式不自动加载此 hook；已有或复用的旧 Runtime Plugin 不会自动更新。
+
 托管 Runtime 启动即采样进程树 RSS，此后每 500ms 采样。单 Runtime 额度为系统内存基准 50%，Linux 容器有更小有限 cgroup 额度时采用该额度。超限终止对应进程树，记录 RUNTIME_MEMORY_LIMIT_EXCEEDED。下一 Norns Runtime 或显式恢复会话的普通 Runtime 保留原有内存恢复提示。
 
 ## View 与详情

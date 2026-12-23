@@ -1,6 +1,18 @@
 {
-  "description": "Sanitize quoted Norns text and protect against the embedded ugrep bounded-repeat OOM bug",
+  "description": "Preserve Norns role context during compaction, sanitize quoted Norns text and guard against embedded ugrep OOM",
   "hooks": {
+    "PreCompact": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/precompact_norns.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",
