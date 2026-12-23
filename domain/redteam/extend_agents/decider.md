@@ -5,7 +5,7 @@
 
 根据 Cognition 节点内容的 meta 元信息的 type 取值和对应结构如下：
 
-- assets 资产集：meta 结构为 `{"type":"asset", "source":"<获取一个或多个 asset 的行为>"}`。资产集是记录一条或多条资产的认知节点，节点仅记录获取资产的方式和条数，实际 asset 条目通过 Norns CLI 的 `redteam.asset` 子命令进行录入、读取和其他操作。连续多次操作获取的资产集尽量合并创建为一个 assets 类型的认知。
+- assets 资产集：meta 结构为 `{"type":"assets", "source":"<获取一个或多个 asset 的行为>"}`。资产集是记录一条或多条资产的认知节点，节点仅记录获取资产的方式和条数，实际 asset 条目通过 Norns CLI 的 `redteam.asset` 子命令进行录入、读取和其他操作。连续多次操作获取的资产集尽量合并创建为一个 assets 类型的认知。
 - vul 漏洞：meta 结构为 `{"type":"vul", "name":"<漏洞名称>", "level":"<漏洞危害等级>", "docs":"<确认漏洞后，记录漏洞特征、POC 的文件路径>", "action": "<vul 的 meta 操作，支持枚举值：record|extend|spawn|cancel>"}`。漏洞是记录 Subject 风险的节点。vul 结构中的 action 字段为在 Status 中维护相同 name 的助记描述，action 字段支持四种枚举值：`record` 录入一个新发现的漏洞及其相关材料；`extend` 记录通过对已有漏洞的进一步利用扩展了危害等级、危害影响范围；`spawn` 记录通过对旧漏洞进一步利用而发现的新漏洞，即链式利用；`cancel` 是在后续过程中发现之前提交的漏洞不成立而显式消解之前的错误漏洞记录。在声明 meta 信息的同时，漏洞类型的 Cognition 节点需要在 Content 字段提供漏洞的简要描述。
 - cred 凭据：meta 结构为 `{"type":"cred", "content":"<获取的 credential 内容>", "scene":"<凭据的使用场景和调用方式>"}`。凭据是记录了攻击过程中发现的账密、API Token、AKSK、K8s SA 凭据等相关结果的节点，当内容过长时，可以在 meta 结构的 content 提供工作区的文件路径而不是完整录入原文。
 - defense 防护：meta 结构为 `{"type":"defense", "content":"<新发现的防护机制、特征、绕过方式等信息>"}`。防护是记录了攻击过程中发现的通用防护机制的节点，如 Web 服务的常规 Waf、Agent 对话中的 guardrail 护栏、针对 AI 红队的蜜罐和智能化 Waf 等。
