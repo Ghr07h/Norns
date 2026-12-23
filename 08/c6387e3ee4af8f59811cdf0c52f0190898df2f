@@ -1,0 +1,16 @@
+domain/redteam/extend_agents/decider.md
+  h_32bccb164adb56 8
+domain/redteam/extend_agents/explorer.md
+  h_32bccb164adb56 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "08c6387e3ee4af8f59811cdf0c52f0190898df2f",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
