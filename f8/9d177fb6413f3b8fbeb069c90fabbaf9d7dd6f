@@ -1,0 +1,32 @@
+container/redteam/verify.py
+  s_285d048b31186e::t_ac26a721eed9cd 479
+  s_285d048b31186e::t_e8ef7b4c1643f6 477-478,480
+container/redteam/Dockerfile
+  s_285d048b31186e::t_e8ef7b4c1643f6 529
+container/redteam/package.sh
+  s_285d048b31186e::t_e8ef7b4c1643f6 36
+container/README.md
+  s_285d048b31186e::t_e8ef7b4c1643f6 22,398
+container/redteam/build.sh
+  s_285d048b31186e::t_e8ef7b4c1643f6 18,72-79,82,187-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "f89d177fb6413f3b8fbeb069c90fabbaf9d7dd6f",
+  "prompts": {},
+  "sessions": {
+    "s_285d048b31186e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2987b-ff28-7763-979f-590a26797b95",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_ac26a721eed9cd": 74,
+    "t_e8ef7b4c1643f6": 74
+  }
+}
