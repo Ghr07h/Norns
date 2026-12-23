@@ -261,7 +261,7 @@ Norns Coordinator 基于事件驱动调度，不划分固定的 Decide/Explore �
 - `main`：SubAgent 向 MainAgent 发送消息。在 Norns 模式下，Coordinator 即 MainAgent。
 - `<SubAgent_ID>`：SubAgent 创建后返回结果的 `agentId` 字段。也可以通过协议动作 `progress.running-explorations` 获取执行中的 Explorer 的 `<SubAgent_ID>`。
 
-如需收件方进行回信，需要额外说明自身身份 `main`（发件方为 Main Agent）或探索 ID（发件方为对应探索 ID 的 Explorer，收件方通过 `progress.running-explorations` 获取发件方的 `agentId`）
+收件方仅会获取发送内容，不会获取发件方身份，如需收件方进行回信，需要额外说明自身身份或 `agentId`：发件方为 Main Agent/Coordinator 时，可以直接指定身份为 `main`；发件方为 Explorer 时，可通过 `exploration.get` 获取当前 Exploration 的 `explorer_id` 作为 `agentId` 随发信内容传入。
 
 通信问讯可能在 Exploration 执行超时、探索撞墙、外部输入探索相关断言认知、任务超高价值派生认知、并行探索必要通信等场景时发生。
 
