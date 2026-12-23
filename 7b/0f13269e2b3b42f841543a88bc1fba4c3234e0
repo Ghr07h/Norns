@@ -1,0 +1,14 @@
+domain/redteam/extend_agents/explorer.md
+  h_32bccb164adb56 104-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "7b0f13269e2b3b42f841543a88bc1fba4c3234e0",
+  "prompts": {},
+  "humans": {
+    "h_32bccb164adb56": {
+      "author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  }
+}
