@@ -25,6 +25,10 @@ func configureDecisionAgents(stage, mainFile string, c *config.Config) (map[stri
 	if c == nil {
 		c = &config.Config{}
 	}
+	effortInstructions, err := decisionEffortInstructions(c.NornsDecisionEffort)
+	if err != nil {
+		return nil, err
+	}
 	advisorIDs := map[string]bool{}
 	agentsDir := filepath.Join(stage, "agents")
 	entries, err := os.ReadDir(agentsDir)
@@ -138,6 +142,10 @@ func configureDecisionAgents(stage, mainFile string, c *config.Config) (map[stri
 		changed := false
 		if c.NornsDeciderModel != "" {
 			setFrontString(front, "model", c.NornsDeciderModel)
+			changed = true
+		}
+		if strings.Contains(body, decisionEffortPlaceholder) {
+			body = strings.ReplaceAll(body, decisionEffortPlaceholder, effortInstructions)
 			changed = true
 		}
 		if strings.Contains(body, advisorPlaceholder) {

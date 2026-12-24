@@ -175,7 +175,7 @@ docker run --detach --rm \
 `redteam/` 在 Python slim 上安装 Node.js 24、Claude Code、渗透测试工具链，以及
 `domain/redteam` 的 Agent 扩展和 Skill。工具安装、版本锚点、Maven 镜像和功能验证在两种模式间共用，包括 Java 8/11/21、Maven、JADX/APKTool、pwndbg、取证/OCR、数据库客户端及 Playwright 浏览器；镜像同时内置 TSec 调度器，但默认不会启动。默认启用 Norns 模式并监听 `0.0.0.0:28081`。
 
-服务和 TSec 两种模式生成配置时，均将 `AGENT_LLM_COMPACT_WINDOW` 写为字符串 `"256000"`，并默认启用 `/norns/domain/redteam/higher_order_advisors/` 下的 `advisor-for-redteam-on-critic.md` 和 `advisor-for-redteam-on-global-strategy.md`。两个顾问的 `model` 默认写为空字符串，由 Runtime 回退到 `AGENT_LLM_MODEL`；可通过容器环境变量 `AGENT_NORNS_DECISION_ADVISORS_MODEL` 统一指定顾问模型。该变量仅由 redteam 容器入口读取，不是通用 Agent 配置字段。关闭 Norns 模式或复用旧 Runtime 时不注入默认顾问。
+服务和 TSec 两种模式生成配置时，均将 `AGENT_LLM_COMPACT_WINDOW` 写为字符串 `"256000"`，将 `AGENT_NORNS_DECISION_EFFORT` 默认设为 `full`（满负荷，可通过同名环境变量覆盖为 `limited`），并默认启用 `/norns/domain/redteam/higher_order_advisors/` 下的 `advisor-for-redteam-on-critic.md` 和 `advisor-for-redteam-on-global-strategy.md`。两个顾问的 `model` 默认写为空字符串，由 Runtime 回退到 `AGENT_LLM_MODEL`；可通过容器环境变量 `AGENT_NORNS_DECISION_ADVISORS_MODEL` 统一指定顾问模型。该变量仅由 redteam 容器入口读取，不是通用 Agent 配置字段。关闭 Norns 模式或复用旧 Runtime 时不注入默认顾问。
 
 构建脚本会按当前主机架构选择 Linux Release：
 
@@ -226,6 +226,7 @@ docker run --detach \
 | `AGENT_NORNS_EXPLORATION_TIMEOUT_SECONDS` | `1200` | 运行中 Exploration 的超时问询周期，单位秒。 |
 | `AGENT_NORNS_ALLOW_HUMAN_INTERVENTION` | `false` | 是否允许 Coordinator 向人类提问并等待实时回答。 |
 | `AGENT_NORNS_EXTENDS_AGENTS_DIR` | `/norns/domain/redteam/extend_agents` | Norns 角色扩展目录；读取 `meta.json` 及其引用内容，结合通用角色生成领域角色。 |
+| `AGENT_NORNS_DECISION_EFFORT` | `full` | Decider 决策努力程度；`full` 满负荷，`limited` 有限。 |
 | `AGENT_NORNS_DECISION_ADVISORS_MODEL` | 空字符串 | 统一指定两个内置红队顾问的模型；空值时顾问使用主模型。仅 redteam 镜像支持。 |
 | `AGENT_NORNS_CUSTOM_AGENTS_DIR` | 空字符串 | 完整自定义 Norns Agent Markdown 目录；原样复制，并将角色名称加入 Coordinator 白名单。 |
 | `AGENT_NORNS_CUSTOM_SKILLS_DIR` | `/norns/domain/redteam/custom_skills` | 追加到 Norns Plugin 的 Skill 目录。 |
@@ -329,6 +330,7 @@ docker run --rm \
 | 变量 | 默认值 | 解释 |
 | --- | --- | --- |
 | `AGENT_LLM_FAST_MODEL` | 与主模型相同 | 快速模型名称；设置为空时也回退到主模型。 |
+| `AGENT_NORNS_DECISION_EFFORT` | `full` | Decider 决策努力程度；`full` 满负荷，`limited` 有限。 |
 | `AGENT_NORNS_DECISION_ADVISORS_MODEL` | 空字符串 | 统一指定两个内置红队顾问的模型；空值时顾问使用主模型。仅 redteam 镜像支持。 |
 | `SERVICE_HOST` | `0.0.0.0` | nornsd 监听地址。内部探活和调度固定访问 `127.0.0.1`，监听地址须覆盖本机回环访问。 |
 | `SERVICE_PORT` | `28081` | nornsd 监听端口。内部探活和调度随之使用该端口。 |

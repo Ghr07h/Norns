@@ -39,9 +39,16 @@ Coordinator 是 Norns Runtime 中的中央协调者，负责用户交互处理�
 Decider 是 Norns Runtime 中的决策者，负责基于最新的 Cognition/Exploration Status 给出下一步的任务推进方向。
 
 - 读取最新 Status View，基于当前协议状态决定 `explore`、`wait` 或 `complete` 三类决策结果。
-- 决策 `explore` 通过新增或重试来创建新的、不超过可用调度能力、高价值的 Exploration。
+- 决策 `explore` 通过新增或重试创建 Exploration，数量遵循 Decider 本次生效的决策努力程度，且不超过可用调度能力。
 - 决策 `wait` 将要求 Coordinator 等待正在进行的工作结束或明确的外部变化。
 - 决策 `complete` 将在有明确证据支持下提供结论及总结，由 Coordinator 执行任务关闭；可以决策的结论状态有 `succeeded` 或 `unachievable`，Decider 不直接控制 Task 生命周期。
+
+Decider 通过决策努力程度来影响 `explore` 决策下的决策数量。决策努力程度有两种：
+
+- `full`（满负荷）：进行 `explore` 决策时，必须创建并返回恰好 `N` 个明确、边界不重复且无互相前序依赖的探索。满负荷模式是为了在一定时间内尽量广泛或深入的进行探索以推进任务尽快完成，但是可能造成并发压力和资源占用的增加。
+- `limited`（有限）：进行 `explore` 决策时，可以创建 `1` 至 `N` 个高价值探索，允许少于需求数量。有限模式是为了在合理的并发和资源占用下，高效的持续推进任务完成。有限模式尽量避免创建低价值的探索方向，以便精准的把控任务的整体推进思路。
+
+在未声明决策努力程度时，默认进行有限模式的决策努力程度。但无论任何决策努力程度，都不允许创建重复、无依据或无意义的探索来强行满足需求数量。
 
 ### Explorer
 
@@ -238,7 +245,7 @@ Norns Coordinator 基于事件驱动调度，不划分固定的 Decide/Explore �
   - 若 Running Exploration 小于并发 Explorer 槽位且存在 Todo Exploration 时，选择合适的 Explorer 来启动 Explorer SubAgent 并登记 Exploration 为执行中。
   - 优先分配已有 Todo 后仍有空位、当前无活动 Decider，Coordinator 需调用 Decider 并给出欠缺 Exploration 的个数，由 Decider 进行下一步决策。
     - Decider 可能会返回有价值的探索方向（`explore` 决策），Coordinator 需要将对应的 Todo Exploration 分配给合适的 Explorer。
-    - Decider 可能会返回等待决策（`wait` 决策），这同样意味着当前无足够的高价值探索方向。Coordinator 也应该等待已有探索结束或外部其他变化，相同 Subject 状态下不再重复调用 Decider。
+    - Decider 可能会返回等待决策（`wait` 决策），这意味着当前没有足够价值的新增探索方向的必要。Coordinator 应等待已有探索结束或外部变化，相同 Subject 状态下不再重复调用 Decider。
     - Decider 可能返回结束决策（`complete` 决策），这意味着当前已经有足够证据支持完成结束任务的结论（虽然不一定是成功结论）。Coordinator 应进入任务关闭流程。
   - 周期性沉睡，等待已有探索结束或其他变化。沉睡时间不得超过 90s，以及时对用户控制指令、探索结束后的决策调度或通信到达进行响应。响应完成后进行一轮状态巡检，然后进入下一轮沉睡。
     - 状态巡检：

@@ -1,6 +1,28 @@
 # Decider 占位符取值
 
-默认通用 Decider 的 `## 高阶辅助顾问` 下放置 `{{NORNS_DECIDE_ADVISORS}}`。以下正文与当前生成器一致，启用示例使用本目录的 Advisor 模板。
+默认通用 Decider 的 `## 决策努力程度` 下放置 `{{NORNS_DECISION_EFFORT}}`，`## 高阶辅助顾问` 下放置 `{{NORNS_DECIDE_ADVISORS}}`。两者独立替换。以下正文与当前生成器一致，顾问启用示例使用本目录的 Advisor 模板。
+
+## 决策努力程度：有限
+
+`AGENT_NORNS_DECISION_EFFORT: limited`、缺省、空字符串或纯空白，对应以下注入正文：
+
+```text
+本次决策努力程度：`limited`（有限）。有限模式是为了在合理的并发和资源占用下，高效的持续推进任务完成。有限模式尽量避免创建低价值的探索方向，以便精准的把控任务的整体推进思路。
+
+Decider 进行 `explore` 决策时，可以创建 `1` 至 `N` 个高价值探索，允许少于需求数量。
+```
+
+## 决策努力程度：满负荷
+
+`AGENT_NORNS_DECISION_EFFORT: full` 对应以下注入正文：
+
+```text
+本次决策努力程度：`full`（满负荷）。满负荷模式是为了在一定时间内尽量广泛或深入的进行探索以推进任务尽快完成，但是可能造成并发压力和资源占用的增加。
+
+Decider 进行 `explore` 决策时，必须创建并返回恰好 `N` 个明确、边界不重复且无互相前序依赖的探索。
+```
+
+仅名称为 `decider` / `decider-for-<非空领域>` 且含对应占位符的非 Main Agent 接入该注入，包括完整 custom 角色。无占位符时不自动追加，不修改 tools、model 或模型自身的 effort；没有明确模式时按 Skill 中的 limited 规则执行。Coordinator 和 Advisor 不接收生效模式。复用旧 Runtime Plugin 时不重新注入。
 
 ## 停用顾问
 

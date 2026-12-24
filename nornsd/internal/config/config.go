@@ -22,6 +22,7 @@ import (
 
 type Config struct {
 	NornsDeciderModel              string           `yaml:"AGENT_NORNS_DECIDER_MODEL" json:"AGENT_NORNS_DECIDER_MODEL,omitempty"`
+	NornsDecisionEffort            string           `yaml:"AGENT_NORNS_DECISION_EFFORT" json:"AGENT_NORNS_DECISION_EFFORT,omitempty"`
 	NornsDecisionAdvisors          DecisionAdvisors `yaml:"AGENT_NORNS_DECISION_ADVISORS" json:"AGENT_NORNS_DECISION_ADVISORS,omitempty"`
 	AgentType                      string           `yaml:"AGENT_TYPE" json:"AGENT_TYPE"`
 	ServiceRoot                    string           `yaml:"SERVICE_NORNSD_ROOT_DIR" json:"SERVICE_NORNSD_ROOT_DIR"`
@@ -125,6 +126,9 @@ func Merge(base, override Config) Config {
 	if has("AGENT_NORNS_DECIDER_MODEL", override.NornsDeciderModel != "") {
 		base.NornsDeciderModel = override.NornsDeciderModel
 	}
+	if has("AGENT_NORNS_DECISION_EFFORT", override.NornsDecisionEffort != "") {
+		base.NornsDecisionEffort = override.NornsDecisionEffort
+	}
 	if has("AGENT_NORNS_DECISION_ADVISORS", len(override.NornsDecisionAdvisors) > 0) {
 		base.NornsDecisionAdvisors = append(DecisionAdvisors(nil), override.NornsDecisionAdvisors...)
 	}
@@ -221,6 +225,11 @@ func normalize(out Config) (Config, error) {
 	if out.AgentType != "cc" {
 		return out, fmt.Errorf("agent %q is not implemented", out.AgentType)
 	}
+	decisionEffort, err := NormalizeDecisionEffort(out.NornsDecisionEffort)
+	if err != nil {
+		return out, err
+	}
+	out.NornsDecisionEffort = decisionEffort
 	if out.NornsServerHost == "" && !out.Has("SERVICE_HOST") {
 		out.NornsServerHost = "127.0.0.1"
 	}

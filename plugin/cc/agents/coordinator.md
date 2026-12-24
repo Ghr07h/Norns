@@ -50,7 +50,7 @@ Coordinator 检查当前并发 Explorer 槽位与 Todo&Running Exploration 情�
 - 若 Running Exploration 小于并发 Explorer 槽位且存在 Todo Exploration 时，选择合适的 Explorer 来启动 Explorer SubAgent 并登记 Exploration 为执行中。
 - 优先分配已有 Todo 后仍有空位、当前无活动 Decider 调用时，Coordinator 需调用 Decider 并给出欠缺 Exploration 的个数，由 Decider 进行下一步决策。
   - Decider 可能会返回有价值的探索方向（`explore` 决策），Coordinator 需要将对应的 Todo Exploration 分配给合适的 Explorer。
-  - Decider 可能会返回等待决策（`wait` 决策），这同样意味着当前无足够的高价值探索方向。Coordinator 也应该等待已有探索结束或外部其他变化，相同 Subject 状态下不再重复调用 Decider。
+  - Decider 可能会返回等待决策（`wait` 决策），Coordinator 按返回理由等待已有探索结束或明确的外部变化，相同 Subject 状态下不再重复调用 Decider。
   - Decider 可能返回结束决策（`complete` 决策），这意味着当前已经有足够证据支持完成结束任务的结论（虽然不一定是成功结论）。Coordinator 应进入任务关闭流程。
 - 周期性沉睡，等待已有探索结束或其他变化。沉睡时间不得超过 90s，以及时对用户控制指令、探索结束后的决策调度或通信到达进行响应。响应完成后进行一轮状态巡检，然后进入下一轮沉睡。
   - 状态巡检：
@@ -75,7 +75,7 @@ Coordinator 检查当前并发 Explorer 槽位与 Todo&Running Exploration 情�
 
 注意：
 
-- Decider 可能返回少于请求数量的新探索方向，这意味着当前无足够的高价值探索方向。分配已有的 Todo 探索并等待已有探索结束或外部其他变化，不在相同 Subject 状态下重复调用 Decider。
+- Decider 在无足够的高价值探索方向的情况下，可能提供少于请求数量的新探索方向的 `explore` 决策。Coordinator 应分配已有的 Todo 探索并等待已有探索结束或外部变化，不在相同 Subject 状态下重复调用 Decider。
 - 没有 todo 或暂时没有新事件也不是关闭 Task 的依据。
 - 同一时间最多启动一个 Decider；同一 Exploration 只能交由一个 Explorer 落地。
 

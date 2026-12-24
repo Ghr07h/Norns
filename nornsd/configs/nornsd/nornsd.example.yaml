@@ -74,6 +74,10 @@ AGENT_NORNS_ALLOW_HUMAN_INTERVENTION: false
 ##### 覆盖所有 Decider 格式角色的模型配置（decider / decider-for-<非空领域>）包括 extends 和 custom 角色；缺省或空字符串保留各角色原有 model。
 AGENT_NORNS_DECIDER_MODEL: ""
 
+##### Decider 的探索生成策略：full 满负荷，explore 必须恰好创建请求数量；limited 有限，可基于探索价值生成少于请求数量的探索方向
+##### 缺省或空字符串使用 limited。只通过 {{NORNS_DECISION_EFFORT}} 注入 Decider，不改变模型的 effort。
+AGENT_NORNS_DECISION_EFFORT: limited
+
 ##### 可选高阶辅助顾问，仅 Linux/macOS Norns 模式；缺省、[] 或 "" 均停用。
 ##### file 为完整 Agent Markdown 的绝对路径（普通 .md 文件，不能是符号链接），name/description 来自 YAML。
 ##### model 缺省或空时使用 AGENT_LLM_MODEL；只读工具固定为 Read、Bash。
@@ -89,7 +93,7 @@ AGENT_NORNS_DECISION_ADVISORS: []
 ##### 扩展 agent 目录；非空时读取其中的 meta.json 并根据元信息结合通用 Norns 角色生成领域专属的 Decider 和 Explorer SubAgent。
 AGENT_NORNS_EXTENDS_AGENTS_DIR: ""
 
-##### 完整自定义的 Norns 角色 Agent Markdown 目录；按 frontmatter 的 name 加入 Coordinator 白名单；Decider 可按模型配置及正文中的 {{NORNS_DECIDE_ADVISORS}} 占位符定向改写，文件内容应遵循 Norns 协议。
+##### 完整自定义的 Norns 角色 Agent Markdown 目录；按 frontmatter 的 name 加入 Coordinator 白名单；Decider 可按模型配置及正文中的 {{NORNS_DECISION_EFFORT}}、{{NORNS_DECIDE_ADVISORS}} 占位符定向改写，文件内容应遵循 Norns 协议。
 AGENT_NORNS_CUSTOM_AGENTS_DIR: ""
 
 ##### 追加到临时 Norns Plugin 的自定义 Skill 目录。
@@ -113,5 +117,5 @@ AGENT_CUSTOM_PLUGIN_DIRS: []
 ##### 填写旧 .nornsd/subjects/<subject_id>/runtimes/<runtime_id>/ 的绝对路径。
 ##### 此配置读取旧 launch.json 的插件顺序与 Main Agent，将旧 plugins/ 完整复制到新 Runtime 的 plugins/
 #### 无论是否使用 NORNS 模式均可使用；但与非空 AGENT_MAINAGENT_FILE、AGENT_NORNS_EXTENDS_AGENTS_DIR、全部 AGENT_NORNS_CUSTOM_*、AGENT_CUSTOM_*，以及非空 AGENT_NORNS_DECIDER_MODEL / AGENT_NORNS_DECISION_ADVISORS 互斥。
-#### 复用时忽略上面的探索并发、超时问询周期和人类干预设置；LLM 等非插件配置仍使用新配置。
+#### 复用时忽略上面的探索并发、超时问询周期、人类干预和决策努力程度设置；LLM 等非插件配置仍使用新配置。
 AGENT_REUSE_RUNTIME_DIR: ""

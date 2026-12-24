@@ -31,6 +31,7 @@ DEFAULT_NORNS_ENABLE = True
 DEFAULT_NORNS_EXTENDS_AGENTS_DIR = "/norns/domain/redteam/extend_agents"
 DEFAULT_NORNS_CUSTOM_SKILLS_DIR = "/norns/domain/redteam/custom_skills"
 DEFAULT_LLM_COMPACT_WINDOW = "256000"
+DEFAULT_NORNS_DECISION_EFFORT = "full"
 REDTEAM_ADVISOR_FILES = (
     "/norns/domain/redteam/higher_order_advisors/advisor-for-redteam-on-critic.md",
     "/norns/domain/redteam/higher_order_advisors/advisor-for-redteam-on-global-strategy.md",
@@ -41,6 +42,7 @@ STRING_FIELDS = (
     "AGENT_MAINAGENT_FILE", "AGENT_REUSE_RUNTIME_DIR",
     "AGENT_LLM_URL", "AGENT_LLM_KEY", "AGENT_LLM_MODEL", "AGENT_LLM_FAST_MODEL",
     "SERVICE_HOST", "SERVICE_TOKEN",
+    "AGENT_NORNS_DECISION_EFFORT",
     "AGENT_NORNS_EXTENDS_AGENTS_DIR", "AGENT_NORNS_CUSTOM_SKILLS_DIR", "AGENT_NORNS_CUSTOM_AGENTS_DIR",
     "AGENT_CUSTOM_AGENTS_DIR", "AGENT_CUSTOM_SKILLS_DIR",
 )
@@ -167,6 +169,7 @@ def load_runtime_config() -> dict:
         "AGENT_NORNS_CUSTOM_SKILLS_DIR": DEFAULT_NORNS_CUSTOM_SKILLS_DIR,
         "AGENT_NORNS_CUSTOM_AGENTS_DIR": "",
         "AGENT_LLM_COMPACT_WINDOW": DEFAULT_LLM_COMPACT_WINDOW,
+        "AGENT_NORNS_DECISION_EFFORT": DEFAULT_NORNS_DECISION_EFFORT,
         "AGENT_NORNS_DECISION_ADVISORS": [
             {"file": file, "model": os.environ.get("AGENT_NORNS_DECISION_ADVISORS_MODEL", "").strip()}
             for file in REDTEAM_ADVISOR_FILES

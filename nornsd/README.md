@@ -125,7 +125,7 @@ Runtime 详情的 `usage` 包含 result_count、error_result_count、totals（�
 Norns 模式（true）：
 
 - `AGENT_NORNS_EXTENDS_AGENTS_DIR`：原 `AGENT_NORNS_CUSTOM_DOMAIN_DIR` 改名，继续读取 meta.json 与指定知识文件，拼接到内置 Decider/Explorer 正文，生成领域角色；文件结构不变。
-- `AGENT_NORNS_CUSTOM_AGENTS_DIR`：完整的自定义 Norns 角色 Markdown，原样复制到 norns-plugin/agents/，解析 YAML frontmatter.name 并加入 Coordinator 白名单；除下述 Decider 模型与顾问占位符规则外保留 tools 和其他 Agent 配置，角色需由提供方遵循 Norns 协议。
+- `AGENT_NORNS_CUSTOM_AGENTS_DIR`：完整的自定义 Norns 角色 Markdown，原样复制到 norns-plugin/agents/，解析 YAML frontmatter.name 并加入 Coordinator 白名单；除下述 Decider 模型、决策努力程度和顾问占位符规则外保留 tools 和其他 Agent 配置，角色需由提供方遵循 Norns 协议。
 - `AGENT_NORNS_CUSTOM_SKILLS_DIR`：复制到 Norns Plugin 的 Skill。
 
 Norns 模式只加载生成的 norns-plugin，不允许额外 Plugin；`AGENT_NORNS_CUSTOM_PLUGIN_DIR` 不是合法配置字段。扩展角色、完整自定义角色都加入白名单，名称不得与内置或其他角色冲突。
@@ -139,13 +139,20 @@ Norns 模式只加载生成的 norns-plugin，不允许额外 Plugin；`AGENT_NO
 
 `AGENT_MAINAGENT_FILE` 可在两种模式下指定 Agent Markdown 文件的绝对路径，以 YAML frontmatter.name 选择 Main Agent。**除非了解修改的影响，否则不要改动此配置。** Norns 模式将文件复制到 norns-plugin/agents/，启动 `--agent norns:<name>`，替换 `Agent(...)` 白名单和正文中的 `{{NORNS_RUNTIME_CONFIGURATION}}`；白名单排除通用 Coordinator、自身与顾问。普通模式原样复制到 custom-plugin/agents/，启动 `--agent nornsd-custom:<name>`。仅指定 Main 文件也会生成 custom-plugin。
 
-改写 Coordinator、所选 Main Agent 和派生领域角色时保留完整 YAML frontmatter，只更新指定字段；未知字段、嵌套配置和注释保留。未选中的通用 Coordinator 保持原文；完整自定义子角色仅按可选 Decider 模型与顾问占位符规则定向改写。
+改写 Coordinator、所选 Main Agent 和派生领域角色时保留完整 YAML frontmatter，只更新指定字段；未知字段、嵌套配置和注释保留。未选中的通用 Coordinator 保持原文；完整自定义子角色仅按可选 Decider 模型、决策努力程度和顾问占位符规则定向改写。
 
 配置末尾的 `AGENT_REUSE_RUNTIME_DIR` 指向旧 Runtime 目录，例如 `.nornsd/subjects/<subject_id>/runtimes/<runtime_id>/` 的绝对路径。读取其中的 `launch.json` 恢复插件加载顺序和 Main Agent，将整个 `plugins/` 复制到新 Runtime 的 `plugins/`；启动只引用新副本，源目录保持独立。两种模式均支持复用，不重新生成插件、改写 Agent 或注入配置，旧 manifest 的 Runtime ID 也原样保留；新 `launch.json` 记录本次 Runtime 与新副本路径。
 
-复用与非空 `AGENT_MAINAGENT_FILE`、`AGENT_NORNS_EXTENDS_AGENTS_DIR`、全部 `AGENT_NORNS_CUSTOM_*`、`AGENT_CUSTOM_*` 互斥；须显式清空模板中继承的冲突字段。复用时忽略探索并发、超时问询周期和人类干预设置，LLM 等非插件配置仍使用新配置。缺失或无效的 launch、插件加载记录与文件不匹配、符号链接或源目标 Runtime 重叠均拒绝复用。
+复用与非空 `AGENT_MAINAGENT_FILE`、`AGENT_NORNS_EXTENDS_AGENTS_DIR`、全部 `AGENT_NORNS_CUSTOM_*`、`AGENT_CUSTOM_*` 互斥；须显式清空模板中继承的冲突字段。复用时忽略探索并发、超时问询周期、人类干预和决策努力程度设置，LLM 等非插件配置仍使用新配置。缺失或无效的 launch、插件加载记录与文件不匹配、符号链接或源目标 Runtime 重叠均拒绝复用。
 
 `AGENT_NORNS_DECIDER_MODEL` 非空时覆盖全部名称为 `decider` 或 `decider-for-<非空领域>` 的 SubAgent 的 model，包括内置、extends 派生及 custom 角色；Explorer 使用 `explorer` / `explorer-for-<领域>` 约定。缺省或空字符串不改原模型，自定义 Main Agent 不参与此覆盖。CC 的 opus/sonnet/haiku 别名映射到默认主模型，指定独立模型时应使用网关支持的实际模型名称。
+
+`AGENT_NORNS_DECISION_EFFORT` 控制 Decider 的探索生成策略，支持 `full`（满负荷）和 `limited`（有限），缺省、空字符串或纯空白使用 `limited`，其他值报错。支持配置层合并和 Runtime 覆盖，显式空字符串可重置为 `limited`。普通模式不使用此设置；复用 Runtime Plugin 时沿用原文件，不重新注入。
+
+- `full`：满负荷模式，在一定时间内尽量广泛或深入探索以推进任务尽快完成，可能增加并发压力和资源占用。进行 `explore` 决策时，必须创建并返回恰好 `N` 个明确、边界不重复且无互相前序依赖的探索。
+- `limited`：有限模式，在合理并发和资源占用下高效持续推进任务，尽量避免低价值探索。进行 `explore` 决策时，可以创建 `1` 至 `N` 个高价值探索，允许少于需求数量。
+
+两种模式下 `N=0` 均只检查任务完成条件，未达成则 `wait`，不创建探索。生成器只替换名称为 `decider` / `decider-for-<非空领域>` 的非 Main Agent 正文中的 `{{NORNS_DECISION_EFFORT}}`，包括内置、extends 派生和包含该占位符的 custom 角色；无占位符时不自动追加。此替换与顾问配置独立，不新增工具、Hook 或修改模型自身的 effort。Coordinator 只负责传入空位数量和调度实际产物，Advisor 独立提供建议，两者不接收生效模式的注入。数量要求由角色提示词约束，不增加 CLI 层的硬性校验。
 
 `AGENT_NORNS_DECISION_ADVISORS` 是 `{file, model?}` 列表；file 为完整 Agent Markdown 的绝对路径，必须是普通 `.md` 文件且不是符号链接。name/description 取自 YAML frontmatter，名称不能与已有 Agent 冲突或冒充 Coordinator/Decider/Explorer；model 缺省或为空时使用合并后的 `AGENT_LLM_MODEL`，不继承 Decider 模型覆盖。缺省、`[]` 和 `""` 均停用，其他类型、null 或未知字典字段报错。
 

@@ -7,13 +7,14 @@
 | [advisors/strategy.md](advisors/strategy.md) | 策略顾问模板，复核整体方向与投入优先级。 |
 | [advisors/critic.md](advisors/critic.md) | 反驳顾问模板，审查假设、证据和候选探索。 |
 | [placeholders/coordinator.md](placeholders/coordinator.md) | Coordinator 的 `{{NORNS_RUNTIME_CONFIGURATION}}` 参数化文本及实际取值示例。 |
-| [placeholders/decider.md](placeholders/decider.md) | Decider 的 `{{NORNS_DECIDE_ADVISORS}}` 停用与启用示例。 |
+| [placeholders/decider.md](placeholders/decider.md) | Decider 的 `{{NORNS_DECISION_EFFORT}}` 两种模式与 `{{NORNS_DECIDE_ADVISORS}}` 停用、启用示例。 |
 
 顾问配置示例（合并到完整 nornsd 配置中，将路径与模型替换为实际值）：
 
 ```yaml
 AGENT_NORNS_ENABLE: true
 AGENT_NORNS_DECIDER_MODEL: "actual-decider-model"
+AGENT_NORNS_DECISION_EFFORT: limited # full 要求 explore 恰好满足请求数量；limited 允许少给。
 AGENT_NORNS_DECISION_ADVISORS:
   - file: "/absolute/path/to/strategy.md"
     model: "actual-advisor-model"

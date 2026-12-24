@@ -33,6 +33,11 @@ func validateOverride(c Config) error {
 			return err
 		}
 	}
+	if c.Has("AGENT_NORNS_DECISION_EFFORT") {
+		if _, err := NormalizeDecisionEffort(c.NornsDecisionEffort); err != nil {
+			return err
+		}
+	}
 	if err := validateReuseResources(c); err != nil {
 		return err
 	}
