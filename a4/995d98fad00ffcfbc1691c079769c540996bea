@@ -1,0 +1,74 @@
+nornsd/internal/config/config.go
+  s_285d048b31186e::t_5ed57d6951af6d 25,129-131,228-232
+nornsd/internal/config/decision_effort.go
+  s_285d048b31186e::t_5ed57d6951af6d 1-24
+nornsd/internal/config/validation.go
+  s_285d048b31186e::t_5ed57d6951af6d 36-40
+nornsd/internal/config/decision_effort_test.go
+  s_285d048b31186e::t_e753925eec7d18 1-89
+container/redteam/entrypoint.py
+  s_285d048b31186e::t_e039c72e7ca5ce 34,45,172
+container/redteam/entrypoint_for_tsec.py
+  s_285d048b31186e::t_e039c72e7ca5ce 34,60,210
+plugin/cc/runtime-examples/placeholders/decider.md
+  s_285d048b31186e::t_92ff327fb88145 10-12,20-22
+  s_285d048b31186e::t_dc13ebc99176c5 3-9,13-19,23-25
+plugin/cc/agents/coordinator.md
+  s_285d048b31186e::t_d56e63030afe28 53
+container/README.md
+  s_285d048b31186e::t_0483a5569a3160 178,229,333
+nornsd/internal/plugin/cc/decision_advisors.go
+  s_285d048b31186e::t_5ed57d6951af6d 28-31,147-148
+  s_285d048b31186e::t_5230971ec474c8 149-150
+nornsd/internal/plugin/cc/decision_effort_test.go
+  s_285d048b31186e::t_c708281d03cc01 60-62
+  s_285d048b31186e::t_e753925eec7d18 1-6,8-15,19-32,34-59,64-72,74-96,98-121
+  s_285d048b31186e::t_7021b3f054ff33 7,63,73,97
+  s_285d048b31186e::t_92ff327fb88145 16-18,33
+nornsd/README.md
+  s_285d048b31186e::t_dc13ebc99176c5 128,142,146,150-151,154-155
+  s_285d048b31186e::t_92ff327fb88145 152-153
+  s_285d048b31186e::t_2f2361e9c4c1d7 156
+nornsd/internal/plugin/cc/decision_effort.go
+  s_285d048b31186e::t_92ff327fb88145 13-14,16-17
+  s_285d048b31186e::t_5ed57d6951af6d 1-12,15,18
+plugin/cc/agents/decider.md
+  s_285d048b31186e::t_d56e63030afe28 45-48
+plugin/cc/runtime-examples/README.md
+  s_285d048b31186e::t_dc13ebc99176c5 10,17
+nornsd/configs/nornsd/nornsd.example.yaml
+  s_285d048b31186e::t_d56e63030afe28 78-80,96,120
+  s_285d048b31186e::t_93f0fb617da62e 77
+plugin/cc/skills/norns-loop/SKILL.md
+  s_285d048b31186e::t_d56e63030afe28 42,47,50,52
+  s_285d048b31186e::t_63d7ec0eccc4cc 46
+  s_285d048b31186e::t_710f5bbd827dd1 48-49
+  s_285d048b31186e::t_5767641c2cc9c1 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "a4995d98fad00ffcfbc1691c079769c540996bea",
+  "prompts": {},
+  "sessions": {
+    "s_285d048b31186e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2987b-ff28-7763-979f-590a26797b95",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ghr07h <49585390+Ghr07h@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0483a5569a3160": 108,
+    "t_5ed57d6951af6d": 103,
+    "t_7021b3f054ff33": 103,
+    "t_92ff327fb88145": 106,
+    "t_c708281d03cc01": 103,
+    "t_d56e63030afe28": 103,
+    "t_dc13ebc99176c5": 103,
+    "t_e039c72e7ca5ce": 108,
+    "t_e753925eec7d18": 103
+  }
+}
